@@ -1,13 +1,36 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.json"><title>Block Blast Solver V7.9</title><style>body{font:16px system-ui;background:#101827;color:#eef4ff;max-width:620px;margin:auto;padding:18px}button,input,select{font:inherit}button,select{background:#29466c;color:white;border:0;border-radius:9px;padding:12px;margin:5px 2px}button.primary{background:#087c70}canvas{max-width:100%;touch-action:none} .grid{display:grid;gap:3px;margin:10px 0;max-width:400px}.cell{aspect-ratio:1;padding:0;margin:0;border-radius:4px;background:#29364b}.on{background:#56a8ef}.pieces{display:flex;gap:12px}.pieces>div{flex:1}.step{display:block;width:100%;margin:16px 0;font-size:17px}.step .grid{max-width:340px}.step button{pointer-events:none}#solution{scroll-margin-top:12px}.step .grid{gap:2px}.new{background:#f5b942}.clear{outline:2px solid #ff7272;outline-offset:-2px}small{color:#b8c9dc}#photo{display:none}#status{white-space:pre-wrap}.overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px;padding:12px 8px;margin:10px 0;border-radius:12px;background:#192840}.overview strong,.overview small{grid-column:1/-1;line-height:1.45}.overview strong{color:#8be9d1;font-size:16px}.overview>div{text-align:center;font-size:13px}.overview .grid{gap:1px;margin:6px 0 0}.overview .cell{border-radius:2px;pointer-events:none;min-width:0}.overview .clear{outline-width:1px;outline-offset:-1px}#rescueStatus{color:#ffdb86}#solution{scroll-margin-top:6px}#status{margin-bottom:6px}#results{scroll-margin-top:12px}</style><h1>Block Blast Solver V7.9 · Mục tiêu 30.000</h1><p id="importStatus" role="status"></p><p>Dán ảnh từ Phím tắt hoặc chọn ảnh thủ công.</p><button class="primary" id="paste">Dán ảnh và giải</button><section id="solution"><h2>Lời giải</h2><select id="strategy"><option value="fast">Nhanh</option><option value="survival">Sinh tồn</option><option value="smart">Thông minh</option><option value="deep" selected>Chuyên sâu</option></select><p>Điểm hiện tại: <input id="gameScore" type="number" min="0" max="99999999" placeholder="Chưa đọc được" style="width:125px"> / 30.000 <small id="scoreInfo"></small></p><p id="phaseStatus" role="status"></p><p id="prefStatus" role="status"></p><p id="status" role="status"></p><button type="button" class="primary" id="enableRescue" hidden style="width:100%;margin:8px 0 16px">Bật vật phẩm hỗ trợ và tìm phương án</button><p id="rescueStatus">Chỉ xét các loại đã chọn khi không thể đặt hết khối.</p><div id="results"></div><button id="alt" hidden onclick="show(++choice)">Phương án khác</button><details><summary>Thiết lập thuật toán nâng cao</summary><label>Trọng số sinh tồn <input id="survivalWeight" type="number" min="1" max="10" value="6"></label><br><label>Trọng số combo <input id="comboWeight" type="number" min="0" max="10" value="6"></label><br><label>Độ sâu mô phỏng <select id="lookDepth"><option value="1">1 lượt</option><option value="2">2 lượt</option><option value="3" selected>3 lượt</option></select></label><button onclick="solve()">Áp dụng và giải lại</button></details><fieldset><legend>Vật phẩm cứu bàn cờ</legend><p>Tự động đề xuất chỉ khi không thể đặt hết khối.</p><label><input type="checkbox" id="aid" checked> Gạch +1</label> <label><input type="checkbox" id="bomb" checked> Bom</label> <label><input type="checkbox" id="remove" checked> Xóa khối</label><br><p>Mỗi loại có 2 lượt miễn phí và 1 lượt mất phí. Chỉ đề xuất lượt mất phí sau khi hết cả 6 lượt miễn phí.</p><p id="itemStats"></p><details id="editCounts"><summary>Chỉnh bộ đếm thủ công</summary><p><small>Chọn số lần thực tế đã dùng trong ván (0–3, gồm lượt mất phí), không phải số lượt còn lại.</small></p><div id="countInputs"></div><button type="button" id="saveCounts">Lưu bộ đếm</button><button type="button" id="cancelCounts">Hủy</button></details><button id="newGame" type="button">Bắt đầu ván mới</button><br><small>Chỉ ghi nhận vật phẩm sau khi xác nhận đã dùng. Bộ đếm cộng dồn trong ván.</small></fieldset><details><summary>Dữ liệu tự học</summary><p id="learnStats">Đang mở dữ liệu…</p><label><input id="learnOn" type="checkbox" checked> Thu thập và học từ ảnh</label><br><button id="exportLearn">Xuất JSON</button><label> Nhập JSON <input id="importLearn" type="file" accept="application/json,.json"></label><button id="clearLearn">Xóa dữ liệu học</button><p><small>Lưu bàn cờ, hình dạng khối, điểm và thông tin lượt mới; không lưu ảnh. Mẫu nhận diện tự động có thể sai; không biết trước khối thật.</small></p></details><p><small>Vàng: đặt khối hoặc gạch +1. Viền đỏ: ô sẽ xóa. Vật phẩm cần thao tác trong trò chơi. Cân bằng tích lũy hàng/cột, chuỗi xóa và sinh tồn; tăng bảo vệ khoảng trống 3×3 khi nguy hiểm. Mô phỏng không biết trước khối thật.</small></p></section><p><small>Nếu Safari không cho đọc bảng nhớ tạm, chạm giữ ô bên dưới rồi chọn Dán (nếu có), hoặc chọn ảnh thủ công.</small></p><div id="pastezone" contenteditable="true" role="textbox" aria-label="Vùng dán ảnh" style="border:1px dashed #789;padding:12px;border-radius:8px">Chạm giữ để dán ảnh</div><input type="file" id="file" accept="image/*"><p><small>Nếu nhận diện sai, dùng các nút khoanh vùng trên ảnh hoặc sửa ô trực tiếp.</small></p><div id="photo"><canvas id="cv"></canvas><div><button onclick="mode=0">Khoanh bàn 8×8</button><button onclick="mode=1">Khoanh khối 1</button><button onclick="mode=2">Khoanh khối 2</button><button onclick="mode=3">Khoanh khối 3</button><button onclick="auto()">Nhận diện lại</button></div></div><h2>Bàn cờ</h2><div id="board"></div><button onclick="B.fill(0);resetPlan();render()">Xóa bàn</button><h2>Ba khối (chạm ô để sửa)</h2><div class="pieces" id="pieces"></div><button onclick="P.forEach(p=>p.fill(0));resetPlan();render()">Xóa khối</button><button class="primary" onclick="solve()">Tìm lời giải</button><script>
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.json"><title>Block Blast Solver V8.0</title><style>body{font:16px system-ui;background:#101827;color:#eef4ff;max-width:620px;margin:auto;padding:18px}button,input,select{font:inherit}button,select{background:#29466c;color:white;border:0;border-radius:9px;padding:12px;margin:5px 2px}button.primary{background:#087c70}canvas{max-width:100%;touch-action:none} .grid{display:grid;gap:3px;margin:10px 0;max-width:400px}.cell{aspect-ratio:1;padding:0;margin:0;border-radius:4px;background:#29364b}.on{background:#56a8ef}.pieces{display:flex;gap:12px}.pieces>div{flex:1}.step{display:block;width:100%;margin:16px 0;font-size:17px}.step .grid{max-width:340px}.step button{pointer-events:none}#solution{scroll-margin-top:12px}.step .grid{gap:2px}.new{background:#f5b942}.clear{outline:2px solid #ff7272;outline-offset:-2px}small{color:#b8c9dc}#photo{display:none}#status{white-space:pre-wrap}.overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px;padding:12px 8px;margin:10px 0;border-radius:12px;background:#192840}.overview strong,.overview small{grid-column:1/-1;line-height:1.45}.overview strong{color:#8be9d1;font-size:16px}.overview>div{text-align:center;font-size:13px}.overview .grid{gap:1px;margin:6px 0 0}.overview .cell{border-radius:2px;pointer-events:none;min-width:0}.overview .clear{outline-width:1px;outline-offset:-1px}#rescueStatus{color:#ffdb86}#solution{scroll-margin-top:6px}#status{margin-bottom:6px}#results{scroll-margin-top:12px}.paidPref{display:block;border-radius:10px;padding:12px;background:#223855;font-weight:600}.paidPref input{width:18px;height:18px;vertical-align:middle;accent-color:#ffa632}.paidPref:has(:checked){color:#ffda86}</style><h1>Block Blast Solver V8.0 · Mục tiêu 30.000</h1><p id="importStatus" role="status"></p><p>Dán ảnh từ Phím tắt hoặc chọn ảnh thủ công.</p><button class="primary" id="paste">Dán ảnh và giải</button><section id="solution"><h2>Lời giải</h2><select id="strategy"><option value="fast">Nhanh</option><option value="survival">Sinh tồn</option><option value="smart">Thông minh</option><option value="deep" selected>Chuyên sâu</option></select><p>Điểm hiện tại: <input id="gameScore" type="number" min="0" max="99999999" placeholder="Chưa đọc được" style="width:125px"> / 30.000 <small id="scoreInfo"></small></p><p id="phaseStatus" role="status"></p><p id="prefStatus" role="status"></p><p id="status" role="status"></p><button type="button" class="primary" id="enableRescue" hidden style="width:100%;margin:8px 0 16px">Bật vật phẩm hỗ trợ và tìm phương án</button><p id="rescueStatus">Chỉ xét các loại đã chọn khi không thể đặt hết khối.</p><div id="results"></div><button id="alt" hidden onclick="show(++choice)">Phương án khác</button><details><summary>Thiết lập thuật toán nâng cao</summary><p><small>Chuyên sâu đánh giá hình dạng khoảng trống, khả năng mở chỗ và chuỗi xóa. Mô hình học từ các lượt mô phỏng. Kết quả thử bộ khối chỉ dùng để so sánh nước đi.</small></p><label>Trọng số sinh tồn <input id="survivalWeight" type="number" min="1" max="10" value="6"></label><br><label>Trọng số combo <input id="comboWeight" type="number" min="0" max="10" value="6"></label><br><label>Độ sâu mô phỏng <select id="lookDepth"><option value="1">1 lượt</option><option value="2">2 lượt</option><option value="3" selected>3 lượt</option></select></label><button onclick="solve()">Áp dụng và giải lại</button></details><fieldset><legend>Vật phẩm cứu bàn cờ</legend><p>Tự động đề xuất chỉ khi không thể đặt hết khối.</p><label><input type="checkbox" id="aid" checked> Gạch +1</label> <label><input type="checkbox" id="bomb" checked> Bom</label> <label><input type="checkbox" id="remove" checked> Xóa khối</label><br><p>Mỗi loại có 2 lượt miễn phí. Khi dùng ảnh, hãy kiểm tra nhãn “MIỄN PHÍ” trước khi dùng.</p><label class="paidPref"><input type="checkbox" id="paidHints"> Cho phép gợi ý vật phẩm trả phí</label><p><small>Sau khi hết 6 lượt miễn phí, mỗi loại được thêm 1 lượt trả phí trong ván. Mỗi lần cứu chỉ gợi ý 1 vật phẩm. Ứng dụng không tự mua.</small></p><p id="badgeStats" role="status"></p><p id="itemStats"></p><details id="editCounts"><summary>Chỉnh bộ đếm thủ công</summary><p><small>Chọn số lần đã dùng trong ván, từ 0 đến 3 cho từng loại. Chọn 3 nếu bạn đã dùng cả lượt trả phí.</small></p><div id="countInputs"></div><button type="button" id="saveCounts">Lưu bộ đếm</button><button type="button" id="cancelCounts">Hủy</button></details><button id="newGame" type="button">Bắt đầu ván mới</button><br><small>Chỉ ghi nhận vật phẩm sau khi xác nhận đã dùng. Bộ đếm cộng dồn trong ván.</small></fieldset><details><summary>Dữ liệu tự học</summary><p id="learnStats">Đang mở dữ liệu…</p><label><input id="learnOn" type="checkbox" checked> Thu thập và học từ ảnh</label><br><button id="exportLearn">Xuất JSON</button><label> Nhập JSON <input id="importLearn" type="file" accept="application/json,.json"></label><button id="clearLearn">Xóa dữ liệu học</button><p><small>Lưu bàn cờ, hình dạng khối, điểm và thông tin lượt mới; không lưu ảnh. Mẫu nhận diện tự động có thể sai; không biết trước khối thật.</small></p></details><p><small>Vàng: đặt khối hoặc gạch +1. Viền đỏ: ô sẽ xóa. Vật phẩm cần thao tác trong trò chơi. Cân bằng tích lũy hàng/cột, chuỗi xóa và sinh tồn; tăng bảo vệ khoảng trống 3×3 khi nguy hiểm. Mô phỏng không biết trước khối thật.</small></p></section><p><small>Nếu Safari không cho đọc bảng nhớ tạm, chạm giữ ô bên dưới rồi chọn Dán (nếu có), hoặc chọn ảnh thủ công.</small></p><div id="pastezone" contenteditable="true" role="textbox" aria-label="Vùng dán ảnh" style="border:1px dashed #789;padding:12px;border-radius:8px">Chạm giữ để dán ảnh</div><input type="file" id="file" accept="image/*"><p><small>Nếu nhận diện sai, dùng các nút khoanh vùng trên ảnh hoặc sửa ô trực tiếp.</small></p><div id="photo"><canvas id="cv"></canvas><div><button onclick="mode=0">Khoanh bàn 8×8</button><button onclick="mode=1">Khoanh khối 1</button><button onclick="mode=2">Khoanh khối 2</button><button onclick="mode=3">Khoanh khối 3</button><button onclick="auto()">Nhận diện lại</button></div></div><h2>Bàn cờ</h2><div id="board"></div><button onclick="B.fill(0);resetPlan();render()">Xóa bàn</button><h2>Ba khối (chạm ô để sửa)</h2><div class="pieces" id="pieces"></div><button onclick="P.forEach(p=>p.fill(0));resetPlan();render()">Xóa khối</button><button class="primary" onclick="solve()">Tìm lời giải</button><script>
 let B=Array(64).fill(0),P=Array.from({length:3},()=>Array(25).fill(0)),mode=0,choice=0,answers=[],img=null,rects=[],start=null;const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d',{willReadFrequently:true});function grid(a,n,click,marks=[],clears=[]){let d=document.createElement('div');d.className='grid';d.style.gridTemplateColumns=`repeat(${n},1fr)`;a.forEach((v,i)=>{let b=document.createElement('button');b.className='cell'+(v?' on':'')+(marks.includes(i)?' new':'')+(clears.includes(i)?' clear':'');b.setAttribute('aria-label',`${Math.floor(i/n)+1},${i%n+1}`);if(click)b.onclick=()=>{a[i]^=1;++solveSeq;$('enableRescue').hidden=true;$('rescueStatus').textContent='Chỉ xét các loại đã chọn khi không thể đặt hết khối.';answers=[];$('results').replaceChildren();$('alt').hidden=true;$('status').textContent='Đã sửa dữ liệu. Hãy tìm lời giải lại.';render()};d.append(b)});return d}function render(){$('board').replaceChildren(grid(B,8,true));$('pieces').replaceChildren(...P.map((p,i)=>{let d=document.createElement('div');d.append('Khối '+(i+1),grid(p,5,true));return d}))}render();let importSeq=0, solveSeq=0;
-function importError(message){$('importStatus').textContent=message; $('photo').style.display='none'; img=null; B.fill(0); P.forEach(p=>p.fill(0)); answers=[]; $('results').replaceChildren(); $('alt').hidden=true; $('status').textContent=''; render();}
+// Only positive label evidence enables a free item from a screenshot.
+// A yellow plus icon alone does not indicate a free turn.
+let freeBadgeMask=null;
+const itemNames={1:'Gạch +1',2:'Bom',4:'Xóa khối'};
+function scanBadges(d,w,h){
+ let mask=0;
+ for(const [t,cx] of [[1,167],[2,379],[4,591]]){
+   let red=0,white=0;
+   for(let y=1364;y<=1384;y++)for(let x=cx-32;x<=cx+32;x++){
+     const i=4*(Math.floor(y*h/1536)*w+Math.floor(x*w/710));
+     const r=d[i],g=d[i+1],b=d[i+2];
+     if(r>125&&r>g+65&&r>b+50)red++;
+     if(Math.min(r,g,b)>185&&Math.max(r,g,b)-Math.min(r,g,b)<70)white++;
+   }
+   if(red>=680&&white>=50)mask|=t;
+ }
+ return mask;
+}
+function updateBadges(mask){
+ freeBadgeMask=mask;
+ const names=[1,2,4].filter(t=>mask&t).map(t=>itemNames[t]);
+ $('badgeStats').textContent=mask===null?'Nhập tay dùng bộ đếm trong ván.':names.length?'Có nhãn miễn phí trên ảnh · '+names.join(' · '):'Không thấy nhãn miễn phí trên ảnh.';
+}
+function importError(message){updateBadges(null);$('importStatus').textContent=message; $('photo').style.display='none'; img=null; B.fill(0); P.forEach(p=>p.fill(0)); answers=[]; $('results').replaceChildren(); $('alt').hidden=true; $('status').textContent=''; render();}
 async function importImage(blob,fromShortcut=false){const seq=++importSeq; ++solveSeq; importError('Đang đọc ảnh…'); const url=URL.createObjectURL(blob); try{const im=new Image(); await new Promise((resolve,reject)=>{im.onload=resolve;im.onerror=()=>reject(Error('Không giải mã được ảnh'));im.src=url}); if(im.decode)await im.decode(); if(seq!==importSeq)return; const source=document.createElement('canvas'); source.width=im.naturalWidth;source.height=im.naturalHeight; if(!source.width||!source.height)throw Error('Ảnh không có kích thước'); const sc=source.getContext('2d',{willReadFrequently:true});sc.drawImage(im,0,0);const d=sc.getImageData(0,0,source.width,source.height).data;let colorful=0,total=0;for(let i=0;i<d.length;i+=64){total++;if(Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2])>25)colorful++;}if(colorful/total<0.015)throw Error('Ảnh xám hoặc thiếu nội dung màu. Hãy thử chụp lại hoặc chọn ảnh gốc.');img=source;cv.width=source.width;cv.height=source.height;$('photo').style.display='block';auto();$('importStatus').textContent='Đã nhận ảnh '+source.width+' × '+source.height+' pixel.';if(fromShortcut)history.replaceState(null,'',location.pathname+location.search);}catch(e){if(seq===importSeq)importError(e.message||'Lỗi đọc ảnh');}finally{URL.revokeObjectURL(url);}}
 $('paste').onclick=async()=>{try{if(!navigator.clipboard||!navigator.clipboard.read)throw Error('Safari không hỗ trợ đọc ảnh trực tiếp.');const items=await navigator.clipboard.read();for(const item of items){const type=item.types.find(t=>t.startsWith('image/'));if(type){await importImage(await item.getType(type));return;}}throw Error('Bảng nhớ tạm không chứa ảnh.');}catch(e){$('importStatus').textContent=(e.message||'Không đọc được bảng nhớ tạm')+' Hãy thử dán vào ô bên dưới hoặc chọn ảnh thủ công.';}};
 $('pastezone').addEventListener('paste',e=>{e.preventDefault();const files=Array.from(e.clipboardData?.files||[]);const f=files.find(f=>f.type.startsWith('image/'))||Array.from(e.clipboardData?.items||[]).find(i=>i.kind==='file'&&i.type.startsWith('image/'))?.getAsFile();if(f)importImage(f);else $('importStatus').textContent='Không nhận được ảnh khi dán. Hãy chọn ảnh thủ công.';});
 $('file').onchange=()=>{const f=$('file').files[0];if(f)importImage(f)};
 function draw(){ctx.drawImage(img,0,0);ctx.lineWidth=cv.width/180;rects.forEach((r,i)=>{if(!r)return;ctx.strokeStyle=['#fff','#ffce55','#5ff','#f7f'][i];ctx.strokeRect(...r)})}function pixels(){ctx.drawImage(img,0,0);return ctx.getImageData(0,0,cv.width,cv.height).data}function color(d,x,y){let i=(Math.max(0,Math.min(cv.height-1,Math.round(y)))*cv.width+Math.max(0,Math.min(cv.width-1,Math.round(x))))*4;return [d[i],d[i+1],d[i+2]]}function dist(a,b){return Math.hypot(...a.map((v,i)=>v-b[i]))}function auto(){if(!img)return;let w=cv.width,h=cv.height;rects=[[w*29/710,h*444/1536,w*652/710,h*652/1536],[w*29/710,h*1119/1536,w*216/710,h*177/1536],[w*247/710,h*1119/1536,w*216/710,h*177/1536],[w*465/710,h*1119/1536,w*216/710,h*177/1536]];recognize(true)}
 function bright(c){return Math.max(...c)>105 && Math.max(...c)-Math.min(...c)>35}
-function recognize(run=false){let d=pixels(),r=rects[0];B=Array.from({length:64},(_,i)=>+bright(color(d,r[0]+(i%8+.5)*r[2]/8,r[1]+(Math.floor(i/8)+.5)*r[3]/8)));for(let k=1;k<4;k++){let [x,y,w,h]=rects[k],s=Math.max(1,Math.round(cv.width/710)),pts=[];for(let yy=y;yy<y+h;yy+=s)for(let xx=x;xx<x+w;xx+=s)if(bright(color(d,xx,yy)))pts.push([xx,yy]);P[k-1].fill(0);if(!pts.length)continue;let l=Infinity,t=Infinity,right=-Infinity,bottom=-Infinity;for(let [xx,yy] of pts){l=Math.min(l,xx);t=Math.min(t,yy);right=Math.max(right,xx);bottom=Math.max(bottom,yy)}let ww=right-l+s,hh=bottom-t+s,best=null;for(let nx=1;nx<=5;nx++)for(let ny=1;ny<=5;ny++){let a=ww/nx,b=hh/ny;let err=Math.abs(Math.log(a/b))*2+Math.abs(Math.log((a+b)/2/(cv.width*38/710)));if(!best||err<best.err)best={nx,ny,a,b,err}}for(let yy=0;yy<best.ny;yy++)for(let xx=0;xx<best.nx;xx++)P[k-1][yy*5+xx]=+bright(color(d,l+(xx+.5)*best.a,t+(yy+.5)*best.b));if(run){let ratio=Math.max(ww,hh)/Math.min(ww,hh);if(ratio>=4.45&&ratio<=5.65){let vertical=hh>ww,solid=true;for(let j=0;j<5;j++)if(!bright(color(d,vertical?l+ww/2:l+(j+.5)*ww/5,vertical?t+(j+.5)*hh/5:t+hh/2)))solid=false;if(solid){P[k-1].fill(0);for(let j=0;j<5;j++)P[k-1][vertical?j*5:j]=1}}}}draw();render();$('status').textContent='Đã nhận diện theo giao diện mẫu. Kiểm tra nếu ảnh có bố cục khác.';if(run&&P.every(p=>p.some(Boolean))){captureScore();collectSample();solve()}}
+function recognize(run=false){let d=pixels(),r=rects[0];updateBadges(scanBadges(d,cv.width,cv.height));B=Array.from({length:64},(_,i)=>+bright(color(d,r[0]+(i%8+.5)*r[2]/8,r[1]+(Math.floor(i/8)+.5)*r[3]/8)));for(let k=1;k<4;k++){let [x,y,w,h]=rects[k],s=Math.max(1,Math.round(cv.width/710)),pts=[];for(let yy=y;yy<y+h;yy+=s)for(let xx=x;xx<x+w;xx+=s)if(bright(color(d,xx,yy)))pts.push([xx,yy]);P[k-1].fill(0);if(!pts.length)continue;let l=Infinity,t=Infinity,right=-Infinity,bottom=-Infinity;for(let [xx,yy] of pts){l=Math.min(l,xx);t=Math.min(t,yy);right=Math.max(right,xx);bottom=Math.max(bottom,yy)}let ww=right-l+s,hh=bottom-t+s,best=null;for(let nx=1;nx<=5;nx++)for(let ny=1;ny<=5;ny++){let a=ww/nx,b=hh/ny;let err=Math.abs(Math.log(a/b))*2+Math.abs(Math.log((a+b)/2/(cv.width*38/710)));if(!best||err<best.err)best={nx,ny,a,b,err}}for(let yy=0;yy<best.ny;yy++)for(let xx=0;xx<best.nx;xx++)P[k-1][yy*5+xx]=+bright(color(d,l+(xx+.5)*best.a,t+(yy+.5)*best.b));if(run){let ratio=Math.max(ww,hh)/Math.min(ww,hh);if(ratio>=4.45&&ratio<=5.65){let vertical=hh>ww,solid=true;for(let j=0;j<5;j++)if(!bright(color(d,vertical?l+ww/2:l+(j+.5)*ww/5,vertical?t+(j+.5)*hh/5:t+hh/2)))solid=false;if(solid){P[k-1].fill(0);for(let j=0;j<5;j++)P[k-1][vertical?j*5:j]=1}}}}draw();render();$('status').textContent='Đã nhận diện theo giao diện mẫu. Kiểm tra nếu ảnh có bố cục khác.';if(run&&P.every(p=>p.some(Boolean))){captureScore();collectSample();solve()}}
 function point(e){let r=cv.getBoundingClientRect();return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]}cv.onpointerdown=e=>{start=point(e);cv.setPointerCapture(e.pointerId)};cv.onpointerup=e=>{if(!start)return;let p=point(e);rects[mode]=[Math.min(p[0],start[0]),Math.min(p[1],start[1]),Math.abs(p[0]-start[0]),Math.abs(p[1]-start[1])];start=null;recognize()};
 const lines=Array.from({length:16},(_,i)=>Array.from({length:8},(_,j)=>i<8?i*8+j:j*8+i-8).reduce((m,j)=>m|1n<<BigInt(j),0n));const bit=i=>1n<<BigInt(i),arr=m=>Array.from({length:64},(_,i)=>Number(!!(m&bit(i))));function placements(p){let pts=p.flatMap((v,i)=>v?[[i%5,Math.floor(i/5)]]:[]);if(!pts.length)return [];let x=Math.min(...pts.map(q=>q[0])),y=Math.min(...pts.map(q=>q[1]));pts=pts.map(q=>[q[0]-x,q[1]-y]);let out=[];for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(pts.every(q=>q[0]+c<8&&q[1]+r<8))out.push(pts.reduce((m,q)=>m|bit((r+q[1])*8+c+q[0]),0n));return out}function clear(m){let mask=0n,n=0;for(let l of lines)if((m&l)===l){mask|=l;n++}return [m&~mask,n,mask]}const pop=m=>{let n=0;while(m){m&=m-1n;n++}return n};
 const shape=(rows)=>Array.from({length:25},(_,i)=>+(rows[i/5|0]?.[i%5]==='1'));
@@ -104,41 +127,69 @@ $('importLearn').onchange=async()=>{try{let f=$('importLearn').files[0];if(!f)re
 $('clearLearn').onclick=()=>{if(!confirm('Xóa toàn bộ dữ liệu học?'))return;learnRows.clear();if(learnDB)learnDB.transaction('samples','readwrite').objectStore('samples').clear();learnStatus()};openLearning();
 
 // Search all ordinary moves first. Rescue uses iterative deepening and a shared deadline.
-function rescue(initial,active,ps,allowed,ms=3500,history={last:0,counts:{1:0,2:0,4:0}},extra=false,manual=null){
+function rescue(initial,active,ps,allowed,ms=3500,history={last:0,counts:{1:0,2:0,4:0}},paid=false){
  const end=performance.now()+ms;let nodes=0,cut=false;
  if(!allowed)return {best:null,cut:false,nodes};
- const initialCounts=Object.fromEntries([1,2,4].map(t=>[t,Math.min(3,Math.max(0,history.counts[t]||0))]));
- const caps=Object.fromEntries([1,2,4].map(t=>[t,extra?3:2])); const capacity=[1,2,4].filter(t=>allowed&t).reduce((n,t)=>n+Math.max(0,caps[t]-initialCounts[t]),0);
- // Lexicographic search: paid uses, total uses.
- for(let paidLimit=extra?1:0;paidLimit<=(extra?1:0);paidLimit++){
-   const deadline=end;
-   for(let budget=1;budget<=Math.min(capacity,extra?1:capacity);budget++){
-   let best=null,timeout=false;const seen=new Map();
+ const types=[1,2,4];
+ const initialCounts=Object.fromEntries(types.map(t=>[t,Math.min(3,Math.max(0,history.counts[t]||0))]));
+ if(paid&&(!types.every(t=>initialCounts[t]>=2)||!$('paidHints').checked))return {best:null,cut:false,nodes};
+ const cap=paid?3:2;
+ const available=types.filter(t=>allowed&t).reduce((n,t)=>n+Math.max(0,cap-initialCounts[t]),0);
+ const capacity=paid?Math.min(1,available):available;
+ const deadline=end;
+ for(let budget=1;budget<=capacity;budget++){
+   let best=null,timeout=false;const seen=new Map(),choices=new Map();
+   // Keep the free-use minimum as the first priority. Predict remaining
+   // space after the full rescue, including when an item deletes a piece.
+   function admit(m,path,score,deleted){
+     const x=Number(m&0xffffffffn)|0,y=Number(m>>32n)|0;
+     const strength=openValue(x,y)-2*edgeCount(x,y);
+     const val=strength+score*.36-deleted*18;
+     if(choices.has(m)&&choices.get(m).val>=val)return;
+     const row={m,x,y,path,score,deleted,paid,val};
+     if(!best||val>best.val)best=row;
+     choices.set(m,row);
+     if(choices.size>=144){
+       const keep=[...choices.values()].sort((a,b)=>b.val-a.val).slice(0,44);
+       choices.clear();for(const a of keep)choices.set(a.m,a);
+     }
+   }
    function visit(m,left,path,score,deleted,last,counts,remaining,placing){
     if(timeout)return;if((++nodes&63)===0&&performance.now()>deadline){timeout=true;return;}
-    if(!left.length){let val=quality(m,score*.22)-deleted*25+(square.some(p=>!(m&p))?30:0);if(!best||val>best.val)best={m,path,score,val};return;}
+    if(!left.length){admit(m,path,score,deleted);return;}
     let key=[m,left.join(','),counts[1],counts[2],counts[4],placing,deleted].join(':');
     let old=seen.get(key);if(old&&old.remaining>=remaining&&old.score>=score)return;seen.set(key,{remaining,score});
     if(!remaining)for(let k of left)for(let p of ps[k])if(!(m&p)){let [next,n,mask]=clear(m|p);visit(next,left.filter(i=>i!==k),[...path,{k,before:m,p,mask,next}],score+comboReward(n),deleted,last,counts,remaining,true);if(timeout)return;}
     if(placing||!remaining)return;
-    function use(t,next,rest,step,n=0,d=0){if(!(allowed&t)||counts[t]>=caps[t])return;let paid=[1,2,4].reduce((n,x)=>n+Math.max(0,counts[x]-Math.max(2,initialCounts[x])),0);if(counts[t]>=2&&paid>=paidLimit)return;let c={...counts,[t]:counts[t]+1};visit(next,rest,[...path,step],score+comboReward(n),deleted+d,t,c,remaining-1,false);}
+    function use(t,next,rest,step,n=0,d=0){if(!(allowed&t)||counts[t]>=cap)return;let c={...counts,[t]:counts[t]+1};visit(next,rest,[...path,step],score+comboReward(n),deleted+d,t,c,remaining-1,false);}
     if(allowed&1)for(let i=0;i<64;i++)if(!(m&bit(i))){let p=bit(i),[next,n,mask]=clear(m|p);use(1,next,left,{kind:'aid',i,before:m,p,mask,next},n);if(timeout)return;}
     if(allowed&2){let masks=new Set();for(let i=0;i<64;i++){let r=i>>3,c=i%8,mask=bit(i);if(r)mask|=bit(i-8);if(r<7)mask|=bit(i+8);if(c)mask|=bit(i-1);if(c<7)mask|=bit(i+1);mask&=m;if(!mask||masks.has(mask))continue;masks.add(mask);use(2,m&~mask,left,{kind:'bomb',i,before:m,p:0n,mask,next:m&~mask});if(timeout)return;}}
     if(allowed&4)for(let k of left){use(4,m,left.filter(i=>i!==k),{kind:'remove',k,before:m,p:0n,mask:0n,next:m},0,1);if(timeout)return;}
    }
    visit(initial,active,[],0,0,history.last,initialCounts,budget,false);
-   cut=cut||timeout;if(best)return {best,cut,nodes,budget};if(timeout)return {best:null,cut:true,nodes};
+   cut=cut||timeout;
+   if(best){
+     if(!timeout&&$('strategy').value!=='fast'&&choices.size>1){
+       const pool=Array.from(choices.values()).sort((a,b)=>b.val-a.val).slice(0,36);
+       best=riskRank(pool,initial,$('strategy').value)[0];
+     }
+     return {best,cut,nodes,budget};
    }
+   if(timeout)return {best:null,cut:true,nodes};
  }
  return {best:null,cut,nodes};
 }
 const itemKey='bb-items-v62',itemTypes={aid:1,bomb:2,remove:4};
 function emptyHistory(){return {last:0,counts:{1:0,2:0,4:0}}}
 let itemHistory=emptyHistory();try{let h=JSON.parse(localStorage.getItem(itemKey));if(h&&h.counts){for(let t of [1,2,4])itemHistory.counts[t]=Math.min(3,Math.max(0,Math.floor(Number(h.counts[t])||0)));itemHistory.last=[1,2,4].includes(h.last)?h.last:0}}catch(e){}
-function displayHistory(){let c=itemHistory.counts;$('itemStats').textContent=[1,2,4].map(t=>`${({1:'Gạch +1',2:'Bom',4:'Xóa khối'})[t]}: ${Math.min(c[t],2)}/2 (còn ${Math.max(0,2-c[t])} lượt miễn phí; mất phí đã dùng: ${Math.max(0,c[t]-2)})`).join(' · ');}
+function displayHistory(){
+ const c=itemHistory.counts;
+ $('itemStats').textContent=[1,2,4].map(t=>itemNames[t]+' · còn '+Math.max(0,2-c[t])+'/2 miễn phí · '+(c[t]>=3?'đã dùng lượt trả phí':'chưa dùng lượt trả phí')).join('\n');
+ $('itemStats').style.whiteSpace='pre-line';
+}
 function syncCountInputs(){for(const t of [1,2,4])$('count'+t).value=String(itemHistory.counts[t]);}
 function applyManualCounts(values){if(![1,2,4].every(t=>Number.isInteger(values[t])&&values[t]>=0&&values[t]<=3))return false;itemHistory={last:0,counts:{1:values[1],2:values[2],4:values[4]}};saveHistory();++solveSeq;$('enableRescue').hidden=true;$('rescueStatus').textContent='Chỉ xét các loại đã chọn khi không thể đặt hết khối.';answers=[];$('results').replaceChildren();$('alt').hidden=true;$('status').textContent='Đã lưu bộ đếm. Hãy tìm lời giải lại hoặc dán ảnh mới.';return true;}
-for(const t of [1,2,4]){const label=document.createElement('label');label.textContent=({1:'Gạch +1',2:'Bom',4:'Xóa khối'})[t]+' ';const select=document.createElement('select');select.id='count'+t;for(let i=0;i<=3;i++){const o=document.createElement('option');o.value=String(i);o.textContent=String(i);select.append(o)}label.append(select);$('countInputs').append(label,document.createElement('br'));}
+for(const t of [1,2,4]){const label=document.createElement('label');label.textContent=({1:'Gạch +1',2:'Bom',4:'Xóa khối'})[t]+' ';const select=document.createElement('select');select.id='count'+t;for(let i=0;i<=3;i++){const o=document.createElement('option');o.value=String(i);o.textContent=i===3?'3 (đã trả phí)':String(i);select.append(o)}label.append(select);$('countInputs').append(label,document.createElement('br'));}
 $('editCounts').addEventListener('toggle',()=>{if($('editCounts').open)syncCountInputs()});
 $('saveCounts').onclick=()=>{if(applyManualCounts(Object.fromEntries([1,2,4].map(t=>[t,Number($('count'+t).value)]))))$('editCounts').open=false;};
 $('cancelCounts').onclick=()=>{$('editCounts').open=false;syncCountInputs()};
@@ -153,7 +204,7 @@ function quality(m,score){
  let safety=empty*3+1.6*(pop(h)+pop(v))+pop(box)+rect*1.6+Math.min(8,sq)*4-(sq?0:60)-gaps*9;
  return safety*config.survival/6+score*config.combo/6*(config.phase.safe<40?.52:.48);
 }
-// V7.9: a 64-cell board is two signed 32-bit words in the hot loops.
+// V8.0: a 64-cell board is two signed 32-bit words in the hot loops.
 // The public API, image pipeline, stored positions and rescue paths still use BigInt.
 function unpackBoard(l,h){return BigInt(l>>>0)|(BigInt(h>>>0)<<32n)}
 function bits32(n){
@@ -211,8 +262,9 @@ function openValue(x,y){
 function searchBatch(initial,ps,active,strategy){
  const shapes=ps.map(p=>p.length?compilePiece(p):null),seen=[],finals=new Map();
  const full=active.reduce((a,k)=>a|(1<<k),0),entryX=Number(initial&0xffffffffn)|0,entryY=Number(initial>>32n)|0;
- let depth=-1;
+ let depth=-1,reachable=0;
  function visit(x,y,left,d,code,reward,streak){
+   reachable|=full^left;
    const key=unpackBoard(x,y);
    if(d>depth){finals.clear();depth=d}
    if(d===depth){
@@ -259,7 +311,7 @@ function searchBatch(initial,ps,active,strategy){
      a.path.push({k,p,before,next,mask,n});before=next;
    }
  }
- return {best,depth};
+ return {best,depth,reachable};
 }
 // Exact feasibility of three unseen pieces. Test the last shape without placing it.
 function fitsTray(x,y,tray,left=7){
@@ -279,6 +331,63 @@ function fitsTray(x,y,tray,left=7){
  return false;
 }
 // Use the same sampled trays for every candidate. Stop only between full comparisons.
+// Rotation-invariant features of the board after all current pieces have gone.
+// Capture placements that release a 3x3, including clears that create a new opening.
+const valuePieces=[...new Set(prior.concat([square]))].map(compilePiece);
+function profile(x,y){
+ const rows=Array(8).fill(0);
+ for(let i=0;i<8;i++){
+   const a=((i>=4?y:x)>>>((i&3)*8))&255;
+   rows[bits32(a)]++;
+ }
+ for(let i=0;i<8;i++)rows[bits32((x>>>i)&0x01010101)+bits32((y>>>i)&0x01010101)]++;
+ let fits=0,access=0,first=0,chain=0,cm=0,release=0,squares=0,sqClear=0,rect=0,recClear=0,uFits=0,zFits=0,bars=0;
+ const squarePiece=compilePiece(square);
+ for(const s of valuePieces){
+   let count=0,best=0,reopens=false;
+   for(let base=0;base<64;base+=32){
+     let a=anchors(x,y,s,base);count+=bits32(a);
+     while(a){
+       const i=base+31-Math.clz32(a&-a);a&=a-1;
+       const l=x|s.l[i],h=y|s.h[i],r=rowMask32(l),t=rowMask32(h),c=colMask32(l,h);
+       if(r|t|c){
+          const n=(bits32(r)+bits32(t)+2*bits32(c))>>>3;
+          if(n>best)best=n;cm++;
+          const u=l&~(r|c),v=h&~(t|c);
+          if(!reopens&&(anchors(u,v,squarePiece,0)||anchors(u,v,squarePiece,1)))reopens=true;
+       }
+     }
+   }
+   if(s===squarePiece){squares=count;sqClear=best}
+   if(s.offsets.length===6){rect+=count;recClear+=best}
+   if(s.offsets.length===5&&(s.offsets[4]===4||s.offsets[4]===32))bars+=count;
+   if(s.offsets.length===5&&s.offsets[4]!==4&&s.offsets[4]!==32)uFits+=Math.min(3,count);
+   if(s.offsets.length===4)zFits+=Math.min(3,count);
+   fits+=+(count>0);access+=Math.sqrt(count);
+   first+=+(best>0);chain+=Math.max(0,best-1);release+=+reopens;
+ }
+ const m=unpackBoard(x,y),f=spaceMetrics(m),a=fragmentMetrics(m);
+ return [f.free,f.largest,f.components,f.isolated,f.pairs,edgeCount(x,y),a.reserve,a.near1,a.near2,a.isolated,a.boundary,
+   fits,access,first,chain,Math.sqrt(cm),release,squares,sqClear,rect,recClear,uFits,zFits,bars,...rows];
+}
+const forecastModel={"mu":[41.012918,36.886079,2.231872,0.433047,56.322945,31.072424,1.30384,3.659682,4.929207,1.065306,21.961972,43.833072,159.501256,14.613436,1.031372,4.039364,11.749948,6.805256,0.277749,22.226997,0.625229,24.444808,54.81258,17.790545,2.671437,1.966191,2.494554,2.813811,2.293791,1.813717,1.29181,0.654689],"inv":[0.124125,0.084014,0.722838,1.279194,0.054572,0.103623,1.298279,0.350243,0.340792,0.856896,0.17429,0.280014,0.019104,0.095943,0.421818,0.457877,0.102377,0.147525,1.71744,0.06076,1.240809,0.170954,0.138209,0.088958,0.43802,0.578142,0.591963,0.599016,0.606709,0.626233,0.703411,1.046106],"layers":[{"weights":[[0.030715,-0.131487,-0.072423,-0.316551,0.232945,-0.25063,0.011551,-0.204095,-0.134531,-0.274909,-0.272654,0.245985,0.078265,0.02371,0.06454,0.074367,0.07292,0.263671,-0.081262,-0.212814,0.164077,0.009761,0.009186,0.18023,-0.163656,0.269698,-0.006865,0.165241,-0.095942,0.1435,0.091949,-0.168381],[-0.166075,-0.174485,0.144525,-0.194801,0.284294,-0.128412,0.075906,-0.141347,0.008755,0.185567,0.116656,0.427071,0.280773,0.023655,-0.186716,-0.060576,-0.20868,0.022923,0.317337,0.12575,-0.109426,0.107748,0.1602,-0.212709,0.127623,-0.060054,0.143872,-0.048726,-0.013206,0.103905,0.08375,0.180885],[-0.139476,-0.005444,-0.236295,0.17165,-0.061892,-0.178466,0.153195,-0.140868,0.048291,0.008796,-0.021506,0.303802,0.385614,-0.26776,-0.487456,-0.071367,0.048178,-0.216088,0.036355,0.213368,-0.045362,0.151683,0.184505,-0.115773,0.078099,0.006865,-0.119256,0.046144,0.243582,0.176498,0.206263,0.091913],[-0.21451,-0.09009,-0.021139,-0.033331,0.233096,-0.112133,0.337593,-0.216535,0.125689,0.106722,-0.19529,0.162001,0.398239,-0.39261,-0.037763,0.028772,0.045299,-0.262199,-0.170513,0.150197,0.071068,0.190774,0.549249,0.127569,-0.28436,-0.035868,0.060447,0.223005,0.044636,0.206786,0.018554,0.101854],[0.072087,-0.159715,-0.142507,-0.131586,-0.220149,-0.138107,-0.114187,-0.104723,-0.235301,0.160847,0.027981,0.018196,0.139657,0.187634,-0.051921,0.162876,0.04832,-0.075894,-0.026303,-0.241342,0.115082,0.228445,-0.098134,0.10088,0.160098,-0.126039,0.129783,0.060479,0.157791,-0.170792,0.022906,0.048948],[-0.198743,0.023977,-0.044629,0.149446,0.021205,0.095508,-0.239376,-0.17804,-0.301516,-0.012536,-0.159121,-0.278515,-0.01396,-0.163392,-0.019013,-0.113514,-0.066347,0.229695,-0.084335,-0.212746,-0.067185,-0.150492,-0.107233,-0.126572,0.248868,-0.150226,0.154193,-0.2023,-0.064251,-0.056291,0.018151,-0.192305],[-0.124678,-0.041239,0.010899,0.261267,0.321549,-0.121949,0.30436,0.018233,-0.050917,-0.043803,0.172205,0.250829,0.216086,-0.01558,-0.109839,0.031425,-0.199505,-0.323678,0.036722,-0.013967,0.023272,0.201351,-0.009084,-0.090097,0.11703,0.086887,0.099683,0.054699,-0.057233,-0.118908,0.085642,-0.079403],[-0.072651,0.220207,0.173789,0.004133,-0.321786,0.273016,-0.287517,0.154595,-0.228657,-0.184524,0.256386,-0.288125,-0.070831,0.004111,0.033697,0.009564,0.190864,0.142008,0.19722,0.20391,0.180651,0.04394,0.141592,0.145636,-0.02314,0.00297,-0.034378,0.119483,-0.23484,-0.159656,0.02987,-0.184271],[-0.230967,-0.110437,-0.089576,-0.068169,0.264264,-0.034244,-0.365528,-0.04553,0.124986,-0.010106,-0.028494,0.203885,-0.011578,0.154547,0.291845,-0.132808,0.028314,-0.072945,-0.071404,0.003147,0.055122,-0.159468,0.115468,-0.154858,-0.065936,-0.104892,-0.279208,-0.073023,-0.111495,-0.111775,0.072556,0.134659],[-0.119484,-0.066119,0.231781,-0.032729,-0.068546,0.10617,-0.247664,-0.080837,0.092413,-0.111867,-0.119136,-0.117811,-0.077884,0.123452,0.13821,0.008027,-0.529762,-0.136753,-0.168469,-0.201454,-0.070889,0.171684,-0.044617,-0.06708,-0.008245,-0.092519,0.075266,0.074579,-0.018152,0.046512,0.147747,0.03155],[0.18548,0.134687,-0.052388,0.008153,0.328533,-0.15159,-0.335066,-0.122522,-0.038387,0.030615,0.270435,-0.131211,0.125973,0.066302,0.192029,0.012764,0.263545,-0.298392,-0.209898,0.113428,0.106513,0.259768,0.145693,-0.076874,-0.041177,0.099808,0.055302,0.183808,0.107783,0.296946,0.071835,-0.106413],[-0.043608,-0.193888,-0.031254,0.024958,-0.044737,-0.087531,0.213886,0.165799,0.058943,0.002091,0.117046,0.309079,0.008417,-0.05812,0.101026,0.011665,0.334381,0.113129,0.176563,-0.211784,-0.075419,0.157505,0.300632,-0.060382,-0.101506,0.088895,-0.151247,-0.063124,-0.02943,0.237174,-0.035471,-0.473446],[-0.157889,0.006814,-0.20461,-0.130876,0.016314,-0.111078,-0.030683,-0.171969,0.035514,-0.106774,0.229339,-0.221479,-0.025642,-0.048209,-0.000972,0.267045,0.148069,0.023736,0.048031,0.159143,0.226347,0.039546,-0.234647,0.073264,-0.009025,-0.070358,-0.24424,-0.18717,-0.183998,-0.091359,-0.046663,-0.016907],[0.20302,-0.139598,-0.076024,-0.151063,0.368171,0.047722,0.047208,0.086879,0.06591,-0.106348,0.226376,0.245652,-0.0147,-0.145546,-0.239618,0.295234,0.333578,0.031937,0.066179,-0.07672,0.383904,-0.030622,0.020018,-0.137244,0.194242,0.023061,-0.054837,0.004675,0.026827,-0.055181,0.072367,0.213501],[-0.198685,-0.162646,0.256963,0.178911,-0.032799,-0.18727,-0.288344,-0.309636,0.11032,-0.089868,0.120486,-0.175757,-0.092403,0.134278,0.151054,0.249937,0.132801,-0.191515,0.115068,-0.170741,0.233444,-0.090996,0.084552,0.035498,-0.178809,-0.101029,0.067087,0.060889,-0.191169,0.122313,0.030298,0.000147],[-0.047278,0.036379,-0.019082,0.268399,0.259411,-0.00395,-0.043969,-0.01602,-0.055695,-0.149758,0.140876,-0.172424,0.343799,-0.07579,0.050367,0.037741,0.026984,-0.083383,-0.043224,-0.058042,0.127179,0.276231,0.162494,-0.024209,-0.057483,-0.024056,0.128676,0.057419,0.100781,0.027188,0.124605,-0.22717],[0.06235,0.192687,0.045087,-0.001964,0.135525,-0.164559,0.037534,0.045321,-0.052975,0.001264,-0.051965,0.148483,-0.001957,-0.249691,0.24162,0.143533,0.110867,0.012171,0.101779,-0.136017,-0.076634,0.47881,0.223964,0.109103,0.17593,-0.14026,-0.086187,-0.057357,-0.122888,0.06624,-0.039102,0.044663],[-0.210651,0.034553,0.039918,-0.076571,0.16947,0.11237,0.095272,-0.103528,0.011992,-0.093962,0.067053,0.154268,-0.004163,0.080946,0.078765,-0.133126,0.04658,-0.249931,-0.073112,0.31998,-0.210996,0.133125,-0.092303,0.218879,0.154194,-0.219731,0.189708,-0.076989,-0.042893,-0.05744,0.15281,-0.121422],[0.156337,-0.143695,-0.036994,0.132477,0.218023,-0.223586,0.00421,-0.009439,-0.122766,-0.063612,-0.122301,0.079303,0.02471,0.136099,-0.023891,-0.079529,0.204747,0.023192,0.024927,-0.005141,-0.039893,0.185458,-0.226154,-0.122568,-0.012417,0.152282,-0.016771,0.05511,0.132544,0.348315,0.184861,0.210553],[-0.186501,-0.217069,0.13014,-0.024018,-0.078221,-0.264541,-0.142843,0.103128,0.055083,-0.141922,0.094552,-0.294718,0.169182,0.040202,-0.0501,-0.001698,0.102758,-0.119327,0.053595,0.007237,-0.135764,-0.265325,-0.08179,0.15875,0.100403,0.048131,0.13063,0.09747,0.144444,0.136152,0.087057,0.15456],[0.129046,-0.107742,-9e-06,0.129881,-0.177679,0.164741,-0.059339,-0.24667,-0.032338,0.223199,-0.083595,-0.133209,0.259876,0.170903,-0.03221,0.099553,-0.038939,-0.161488,-0.062626,-0.076214,-0.096822,-0.010214,0.113417,0.163174,0.153396,0.182119,-0.016712,-0.06039,0.015959,0.071741,0.194069,-0.068427],[-0.259308,-0.073057,0.215301,-0.010712,0.057735,0.24995,0.142889,-0.320831,-0.172392,0.081991,0.161843,0.00765,-0.150535,0.081428,-0.153862,0.078672,-0.134534,0.05478,0.106241,-0.125274,0.175681,0.036865,0.117031,0.024068,0.013259,-0.09941,-0.250266,-0.018248,-0.108418,0.040008,0.107634,0.143035],[-0.088848,-0.085387,-0.017365,-0.021664,-0.264897,0.292657,0.132496,-0.073418,-0.014111,-0.121854,0.20259,0.153509,0.075508,-0.138177,-0.061187,-0.142776,0.213453,-0.011986,0.043846,0.155803,-0.032589,0.213462,0.158594,-0.033742,0.128669,-0.013331,-0.053438,-0.125747,0.07811,0.210068,0.255533,-0.120243],[0.309959,0.108831,-0.227444,-0.075793,0.330937,-0.277312,0.090753,-0.037577,0.116688,0.134788,-0.253982,0.091083,0.192123,-0.140741,0.073884,-0.158311,0.089205,-0.046176,0.106407,0.165578,0.055139,-0.177746,-0.018215,-0.030033,0.00804,-0.15066,-0.063638,-0.051274,0.112896,0.086102,-0.081838,-0.05992],[0.140654,-0.242896,0.03366,0.223065,-0.186277,0.086713,-0.071702,-0.0125,-0.163932,0.242296,0.026222,-0.191668,0.099747,-0.196613,-0.042959,-0.23994,-0.242473,0.18868,-0.193918,-0.292366,0.017335,-0.049464,-0.088366,-0.055044,-0.284977,0.175491,-0.096905,0.057521,0.043963,0.129629,-0.117027,0.059891],[-0.260055,-0.099279,0.198068,-0.015355,-0.15206,0.098757,0.121231,-0.086443,0.133076,0.040669,-0.173705,0.263061,0.216591,0.278607,0.075977,0.183942,-0.080089,0.138484,-0.156458,-0.279081,0.161934,-0.107956,0.190149,-0.213429,-0.012632,-0.07817,-0.118783,0.019147,-0.138078,0.077233,0.023578,-0.05385],[-0.075433,0.261326,-0.102015,-0.079659,0.050739,0.212632,0.213039,-0.039637,-0.097738,0.003465,0.113837,0.3811,0.457613,0.071802,0.001467,-0.226713,0.115427,-0.167251,0.106572,0.088052,0.019823,0.160154,0.374313,-0.038068,-0.194787,0.12219,-0.042677,-0.179365,-0.05052,-0.243809,-0.173647,-0.104175],[0.070477,-0.081264,-0.056682,0.122526,-0.042155,-0.171908,0.308759,0.244044,-0.089026,-0.03797,-0.189298,0.283659,0.248012,-0.427946,0.021342,0.180607,0.249584,-0.234052,-0.004905,0.053334,-0.167283,0.436937,0.183705,-0.213661,-0.177747,0.087007,0.123269,-0.061048,-0.016529,-0.300618,-0.226948,-0.220845],[0.204314,0.164916,0.098983,0.028938,0.03245,-0.211546,0.137398,-0.037377,-0.028005,0.083498,-0.108679,0.452014,0.403408,-0.273637,-0.044104,0.237124,0.002798,0.102493,-0.118545,0.017499,-0.060223,0.245713,0.411175,0.1205,-0.187569,0.0416,-0.134036,0.064795,0.183866,0.214322,0.106886,0.18605],[-0.05743,-0.259532,0.127707,0.198864,-0.193925,-0.229813,0.158307,-0.183136,0.088159,0.064544,-0.151947,-0.154485,0.240195,-0.308754,0.047785,-0.232898,-0.527533,0.05597,0.096456,0.056893,0.138264,-0.014404,-0.190196,0.22682,-0.09878,0.18923,-0.135949,0.037711,-0.06382,0.003928,0.143287,0.129291],[-0.080866,0.043551,0.15189,-0.063336,0.006986,-0.149326,0.078298,-0.061118,-0.13178,0.000494,0.274414,-0.057139,0.095767,-0.334867,-0.023744,0.236937,0.210749,0.009515,0.295461,-0.254511,-0.084852,0.166142,-0.156337,0.002632,0.129416,0.001284,-0.032566,-0.021601,0.105622,-0.139034,0.041539,-0.145899],[-0.140696,0.269474,-0.017115,-0.04166,0.232049,0.074718,0.128987,-0.013673,-0.121912,0.009099,-0.030103,0.324597,0.435875,0.053081,-0.104254,-0.108999,0.181457,-0.179273,-0.019347,-0.223127,-0.092398,0.347539,0.197469,0.138246,0.264324,0.01542,0.052766,0.114945,-0.004226,0.23339,-0.102381,0.08246]],"bias":[0.309324,0.319935,-0.031841,0.518481,0.425239,-0.097616,0.118897,-0.207569,0.733213,-0.577847,0.506119,0.231234,-0.004963,0.356028,0.535715,0.031802,0.529808,0.473236,0.199663,0.546755,0.255451,-0.00945,-0.010118,-0.286209,-0.424445,-0.042427,0.344277,0.341083,0.208402,0.126349,0.37568,0.002546]},{"weights":[[-0.002309,0.001008,0.000193,0.000248,-6e-06,0.001142,0.000619,0.024478,-0.0,-5e-05,-7.5e-05,-0.000304,-0.000657,-0.000189,-0.001163,-0.000183,0.000621,0.001165,-0.002455,-0.00039,-2.3e-05,-0.000121,-0.005391,0.023543,-0.000168,-3e-06,-0.000539,-0.001158,0.002344,0.002576,-0.000178,0.0004],[-0.258892,-0.344429,0.228679,-0.000646,-0.28454,-0.24592,0.187881,0.035958,-0.191699,-0.257726,-0.391857,-0.158667,0.187386,-0.073496,0.168414,0.204781,0.069802,0.235143,0.0435,0.165273,0.270459,-0.111815,0.058557,-0.230318,-0.157687,0.045151,-0.161075,-0.226146,0.182047,-0.214219,-0.013955,0.231578],[-0.118813,-0.194568,0.028433,0.341987,-0.033261,-0.13919,-0.007382,-0.071468,0.232129,-0.273364,0.248578,0.091819,0.24366,0.246816,0.324449,-0.18322,0.33055,-0.077373,-0.057278,0.412857,0.238328,-0.078198,0.255816,0.1807,0.122073,-0.003658,-0.140815,0.201926,0.169744,-0.157594,0.44438,0.295553],[-0.16609,-0.04854,-0.055568,-0.103847,0.153407,-0.08444,-0.206221,0.01635,-0.02711,-0.008417,-0.070857,-0.083939,-0.20372,-0.016493,0.002223,0.118941,-0.124602,-0.134451,0.07696,-0.115544,0.073873,-0.111343,0.123763,0.113153,-0.06049,-0.143972,-0.108378,0.009504,-0.194342,-0.026396,0.201565,-0.071],[-0.110717,-0.338313,0.156483,0.016773,0.138406,-0.013208,-0.043216,0.24469,0.020327,0.213167,0.004001,-0.026009,-0.349558,-0.131181,-0.309775,-0.251495,0.088892,-0.256108,0.195707,-0.163465,-0.0976,-0.092541,-0.068385,-0.069786,-0.061962,0.259734,0.088935,-0.132675,-0.144962,0.249966,-0.120338,-0.050852],[0.254928,-0.00983,0.086835,0.005721,-0.145331,0.194536,0.210906,-0.044109,-0.150455,-0.233755,-0.1109,0.238247,0.043703,0.183286,0.065081,0.1086,0.230653,-0.063552,-0.081481,-0.297451,-0.209927,0.095152,-0.019389,-0.315197,-0.128859,-0.252088,0.012522,-0.112121,0.143052,0.198385,-0.098334,-0.048669],[0.252586,0.06231,-0.222519,0.507283,0.291041,-0.056991,0.047802,0.083436,0.0985,-0.193101,0.245123,0.090802,0.224529,-0.153729,0.280271,-0.122515,-0.135939,-0.06823,-0.159009,0.296009,-0.068335,-0.308032,-0.15048,-0.234132,-0.26731,-0.199892,0.186018,0.348271,0.300079,-0.014047,-0.0386,0.04835],[-0.251132,-0.089537,-0.234252,0.170686,-0.075077,-0.201255,0.229913,-0.156571,-0.013713,-0.015041,-0.058726,-0.161941,0.054088,-0.241578,-0.023226,0.162001,-0.004293,-0.001614,-0.227547,-0.011021,0.146734,-0.099937,0.073921,0.077534,0.037523,0.219628,0.100378,0.196425,-0.276418,-0.218097,0.120592,0.100111],[0.020129,-0.188322,-0.010825,-0.041159,-0.079821,0.132514,0.175266,-0.204918,-0.260429,-0.029407,0.180029,0.016561,0.04995,-0.143484,-0.038422,0.178478,-0.227159,-0.232076,0.253153,-0.24378,0.091131,0.023998,-0.145389,-0.236753,0.057513,-0.022587,-0.066563,-0.081701,0.242521,-0.124135,0.142899,-0.271983],[-0.391674,0.229116,0.185278,0.095595,-0.088648,-0.167421,0.35418,-0.232993,0.216318,-0.214848,0.375177,-0.161229,-0.24875,0.389035,-0.044481,0.220406,0.135876,0.26943,-0.101068,0.023912,-0.091316,0.135862,0.089836,-0.199062,-0.222112,-0.136018,0.318665,0.076604,-0.121619,0.258383,-0.01494,0.185242],[0.336208,0.348674,0.056,-0.088883,0.222481,-0.038727,0.248634,0.33826,0.241396,-0.21294,-0.167577,0.164396,0.035174,-0.001113,0.335924,0.291532,-0.151255,0.244764,0.040948,-0.184379,0.253827,0.241672,-0.155384,-0.128888,0.209772,-0.20389,0.004682,0.32249,0.1999,-0.282657,0.090699,-0.063621],[-0.114514,0.169426,-0.072075,-0.082079,-0.154001,0.038375,0.009791,0.166574,-0.176005,0.162697,-0.220992,-0.274185,0.124787,-0.009642,-0.1307,0.022227,-0.05004,-0.104743,-0.216187,0.260036,-0.110912,0.006595,-0.36174,0.044987,0.170996,-0.155648,-0.308136,-0.327808,0.146907,0.29019,-0.131006,-0.093544],[0.097868,0.211653,-0.182077,-0.153259,0.169184,-0.147885,0.070171,0.114839,0.101332,-0.121262,-0.174805,0.114629,0.197544,-0.173541,0.206608,0.260421,-0.066054,-0.32883,0.180896,-0.372452,-0.39254,-0.359618,0.012378,-0.064305,0.215992,0.075388,-0.147305,-0.015026,0.044926,0.020696,0.099699,0.143945],[0.025101,0.075317,0.351961,0.279319,-0.081007,-0.040597,-0.167893,-0.136089,0.127058,-0.271687,-0.110575,0.292556,-0.09429,0.326755,-0.064712,-0.099116,0.474703,0.205374,0.235191,0.217307,-0.045829,0.076995,-0.014615,0.133137,-0.256297,-0.246125,0.088194,-0.117937,0.224395,0.023361,0.267058,0.269395],[-0.090648,0.134341,0.155868,-0.04383,0.061438,-0.120846,0.094511,0.22078,0.01071,-0.043427,-0.019499,-0.000574,-0.239603,0.015798,0.00108,0.0511,0.003452,0.007822,0.197106,0.04724,0.066792,-0.02376,-0.120198,-0.117039,-0.139095,-0.062997,-0.050852,0.235189,-0.048864,-0.106397,0.216131,-0.120691],[-0.294129,0.14422,0.041299,-0.040147,0.032067,-0.029796,0.003734,0.177268,0.239212,-0.241913,0.12008,-0.186535,-0.228277,-0.065972,-0.33521,-0.16761,-0.215481,0.202534,0.192377,0.036518,0.218736,0.02152,-0.15318,-0.240317,-0.231745,-0.294564,-0.049041,-0.235505,-0.281424,0.034257,-0.029837,0.183814]],"bias":[-0.249252,-0.035316,0.240328,-0.174354,0.040267,-0.137394,0.438348,-0.180724,-0.278611,0.371678,0.578352,0.177276,-0.361226,0.492068,-0.360815,0.23034]},{"weights":[[-0.004218,-0.407644,0.152934,-0.221877,-0.520987,-0.061669,0.353309,-0.090274,-0.234687,0.454466,0.367386,-0.280061,-0.460211,0.404313,-0.085385,-0.254013]],"bias":[0.095607]}]};
+// Small offline value network. Trained on simulated five-tray returns.
+// Does not use the game score formula or read the future sequence.
+function boardForecast(values){
+ const {mu,inv,layers}=forecastModel;
+ let a=values.map((v,i)=>(v-mu[i])*inv[i]);
+ for(let k=0;k<layers.length;k++){
+   const {weights,bias}=layers[k];
+   const out=new Float64Array(bias.length);
+   for(let i=0;i<out.length;i++){
+      let v=bias[i],w=weights[i];
+      for(let j=0;j<a.length;j++)v+=a[j]*w[j];
+      out[i]=k===layers.length-1?v:Math.max(0,v);
+   }
+   a=out;
+ }
+ return Math.min(4.65,Math.max(0,a[0]));
+}
 function riskRank(best,initial,strategy){
  const deep=strategy==='deep',deadline=performance.now()+(deep?1300:600);
  const sets=scenarios(deep?208:strategy==='smart'?40:20,initial);
@@ -294,11 +403,16 @@ function riskRank(best,initial,strategy){
  }
  const high=Math.max(...best.map(a=>a.ok));
  for(const a of best){
-   const x=fragmentMetrics(a.m),g=smartGap(a.m),f=spaceMetrics(a.m);
-   const loss=(high-a.ok)/tested,underPressure=high/tested<.8||strategy==='survival';
-   const safety=a.open*1.0+clearPotential(a.x,a.y)*1.1 - edgeCount(a.x,a.y)*3.1+x.reserve*8-g.penalty*.22-(f.free-f.largest)*1.1;
-   a.val=(safety-(underPressure?950:760)*loss)*config.survival/6+
-      a.score*(underPressure?.40:.60)*config.combo/6;
+   const features=profile(a.x,a.y),g=smartGap(a.m);
+   const underPressure=high/tested<.8||strategy==='survival';
+   const loss=(high-a.ok)/tested;
+   a.forecast=boardForecast(features);
+   const coverage=features[11]+.5*features[16]+.20*features[21]+.08*features[22];
+   const shapeScore=a.open-3.1*features[5]+8*features[6]-g.penalty*.22-(features[0]-features[1])*1.1;
+   const safe=shapeScore*.60+coverage*1.4+a.forecast*250-(underPressure?1.35:1)*800*loss;
+   a.val=safe*config.survival/6+a.score*(underPressure?.70:1)*.55*config.combo/6;
+   // When equally safe, prefer keeping the bomb and discarding fewer pieces.
+   if(a.deleted!==undefined)a.val-=12*a.deleted+10*a.path.filter(step=>step.kind==='bomb').length;
    a.tested=tested;
  }
  best.sort((a,b)=>b.val-a.val);
@@ -310,7 +424,7 @@ function riskRank(best,initial,strategy){
      const row=top.map(a=>project(a.x,a.y,rounds));
      top.forEach((a,i)=>a.future=(a.future||0)+row[i]);done++;
    }
-   if(done)for(const a of top)a.val+=.23*a.future/done;
+   if(done)for(const a of top)a.val+=.18*a.future/done;
    top.sort((a,b)=>b.val-a.val);
    best.splice(0,top.length,...top);
  }
@@ -351,27 +465,6 @@ function project(x,y,rounds){
  }
  return total;
 }
-// Count shapes with a legal clearing move, rather than simply counting near-full lines.
-const keysToClear=[...new Set(prior.concat([square]))].map(compilePiece);
-function clearPotential(x,y){
- let options=0,doubles=0;
- for(const s of keysToClear){
-   let max=0;
-   for(let base=0;base<64&&max<2;base+=32){
-     let legal=anchors(x,y,s,base);
-     while(legal){
-       const i=base+31-Math.clz32(legal&-legal);legal&=legal-1;
-       const a=x|s.l[i],b=y|s.h[i];
-       const n=(bits32(rowMask32(a))+bits32(rowMask32(b))+2*bits32(colMask32(a,b)))>>>3;
-       if(n>max)max=n;
-       if(max>=2)break;
-     }
-   }
-   if(max)options+=s.shapeMask===square[0]?6:1;
-   if(max>1)doubles++;
- }
- return options+doubles*.7;
-}
 function edgeCount(x,y){
  return bits32((x^(x>>>1))&0x7f7f7f7f)+bits32((y^(y>>>1))&0x7f7f7f7f)+
    bits32(x^((x>>>8)|(y<<24)))+bits32((y^(y>>>8))&0xffffff);
@@ -381,8 +474,49 @@ function resetPlan(){++solveSeq;answers=[];$('results').replaceChildren();$('alt
 function solve(){answers=[];$('enableRescue').hidden=true;$('rescueStatus').textContent='Chỉ dùng vật phẩm khi bế tắc.';let ps=P.map(placements),active=ps.map((p,i)=>p.length?i:-1).filter(i=>i>=0);const job=++solveSeq;$('results').replaceChildren();$('alt').hidden=true;if(!active.length){$('status').textContent='Hãy nhập ít nhất một khối.';return}$('status').textContent='Đang tính…';setTimeout(()=>{if(job!==solveSeq)return;config={survival:Math.max(1,Math.min(10,Number($('survivalWeight').value)||5)),combo:Math.max(0,Math.min(10,Number($('comboWeight').value)||0)),depth:Number($('lookDepth').value)||1};fragmentCache.clear();prepareGapWeights();let remainingItems=[1,2,4].reduce((n,t)=>n+Math.max(0,2-itemHistory.counts[t]),0);config.gameScore=scoreValue();config.phase=phaseProfile(config.gameScore);$('phaseStatus').textContent='Chiến thuật: '+config.phase.name+(config.gameScore===null?' (chưa rõ điểm, dùng cân bằng)':' · '+config.gameScore.toLocaleString('vi-VN')+' điểm');
 let started=performance.now();
 const initial=B.reduce((m,v,i)=>v?m|bit(i):m,0n),strategy=$('strategy').value;
-let {best,depth}=searchBatch(initial,ps,active,strategy);
-if(strategy!=='fast'&&depth===active.length){best=riskRank(best,initial,strategy);}let rescued=null;const extra=remainingItems===0;const allowed=[1,2,4].reduce((a,t)=>a|($(({1:'aid',2:'bomb',4:'remove'})[t]).checked&&itemHistory.counts[t]<(extra?3:2)?t:0),0);if(depth<active.length&&allowed){rescued=rescue(initial,active,ps,allowed,strategy==='deep'?7000:3500,itemHistory,extra);if(rescued.best){answers=[rescued.best];choice=0;show(0);let path=rescued.best.path,removed=path.filter(s=>s.kind==='remove').length,placed=path.filter(s=>!s.kind).length;$('rescueStatus').textContent=extra?'Đề xuất vật phẩm MẤT PHÍ — chỉ mua nếu bạn đồng ý.':'Đề xuất vật phẩm MIỄN PHÍ.';$('status').textContent=`Cứu bàn cờ: đặt ${placed}/${active.length} khối, loại bỏ ${removed} khối, dùng ${path.filter(s=>s.kind).length} vật phẩm.${rescued.cut?' Hết thời gian tối ưu; phương án hợp lệ.':''}`;$('solution').scrollIntoView({block:'start',behavior:'instant'});return;}}$('rescueStatus').textContent=depth===active.length?'Không cần vật phẩm.':!allowed?[1,2,4].every(t=>itemHistory.counts[t]>=3)?'Đã hết 9 lượt vật phẩm.':'Hãy chọn loại vật phẩm còn lượt phù hợp.':rescued?.cut?'Hết thời gian tìm kiếm vật phẩm.':'Không tìm được phương án với lượt '+(extra?'mất phí':'miễn phí')+' còn lại.';answers=best;choice=0;show(0);$('status').textContent=`Đặt được ${depth}/${active.length} khối. (${((performance.now()-started)/1000).toFixed(2)} giây)`;$('solution').scrollIntoView({block:'start',behavior:'instant'})},30)}$('enableRescue').onclick=()=>solve();// Small previews use the exact same states as the full-size instructions.
+let {best,depth,reachable}=searchBatch(initial,ps,active,strategy);
+if(strategy!=='fast'&&depth===active.length){best=riskRank(best,initial,strategy);}let rescued=null;
+// A missing red label is never evidence that all free uses were consumed.
+const allUsed=[1,2,4].every(t=>itemHistory.counts[t]>=3);
+const conflict=!remainingItems&&img&&!!freeBadgeMask;
+const paid=!remainingItems&&!conflict&&$('paidHints').checked;
+const available=Object.entries(itemTypes).reduce((mask,[name,t])=>{
+ if(!$(name).checked)return mask;
+ const used=itemHistory.counts[t];
+ if(paid)return used===2?mask|t:mask;
+ return used<2&&(!img||(freeBadgeMask&t))?mask|t:mask;
+},0);
+if(depth<active.length&&available){
+ rescued=rescue(initial,active,ps,available,strategy==='deep'?7000:3500,itemHistory,paid);
+ if(rescued.best){
+  answers=[rescued.best];choice=0;show(0);
+  const path=rescued.best.path,removed=path.filter(s=>s.kind==='remove').length,placed=path.filter(s=>!s.kind).length;
+  $('rescueStatus').textContent=paid?'TRẢ PHÍ · Chỉ mua trong trò chơi nếu bạn muốn.':'Chỉ dùng khi trò chơi còn ghi “MIỄN PHÍ” ở từng bước.';
+  $('status').textContent=`Dùng ${path.filter(s=>s.kind).length} lượt ${paid?"trả phí":"miễn phí"}, đặt ${placed}/${active.length} khối, xóa ${removed} khối.`+(rescued.cut?' Đã tìm được phương án hợp lệ trong thời gian cho phép.':'');
+  $('solution').scrollIntoView({block:'start',behavior:'instant'});return;
+ }
+}
+if(depth===active.length){
+ $('rescueStatus').textContent='Không cần vật phẩm.';
+ answers=best;choice=0;show(0);
+ $('status').textContent=`Đặt được ${depth}/${active.length} khối. (${((performance.now()-started)/1000).toFixed(2)} giây)`;
+}else{
+ const blocked=active.filter(k=>!(reachable&(1<<k))).map(k=>k+1);
+ $('status').textContent=`Không thể đặt đủ khối khi tự xếp. Tối đa ${depth}/${active.length} khối.`+
+   (blocked.length?' Không có thứ tự nào đặt được khối '+blocked.join(', ')+'.':'');
+ $('rescueStatus').textContent=conflict?'Ảnh còn nhãn miễn phí nhưng bộ đếm đã hết. Hãy kiểm tra bộ đếm hoặc bắt đầu ván mới.':
+   allUsed?'Đã hết 6 lượt miễn phí và 3 lượt trả phí.':
+   !remainingItems&&!paid?'Đã hết 6 lượt miễn phí. Gợi ý trả phí đang tắt.':
+   remainingItems&&img&&!freeBadgeMask?'Không thấy nhãn miễn phí. Nếu đã dùng hết 6 lượt, hãy kiểm tra bộ đếm.':
+   !available?'Không còn lượt phù hợp trong các loại đã chọn.':
+   rescued?.cut?'Hết thời gian tìm phương án dùng vật phẩm.':
+   paid?'Không thể cứu bằng một lượt trả phí còn lại.':'Không tìm được cách cứu bằng các lượt miễn phí đã chọn.';
+ $('results').replaceChildren();answers=[];choice=0;$('alt').hidden=true;
+}
+$('solution').scrollIntoView({block:'start',behavior:'instant'})
+},30)}
+$('enableRescue').onclick=()=>solve();
+// Small previews use the exact same states as the full-size instructions.
 function previewPlan(a){
  if(a.path.length!==3||a.path.some(s=>s.kind))return;
  const strip=document.createElement('div');strip.className='overview';
@@ -397,21 +531,26 @@ function previewPlan(a){
    strip.append(panel);
  }
  const note=document.createElement('small');
- note.textContent='Vàng là khối cần đặt. Viền đỏ là dòng sẽ xóa.'+(a.tested?' Lượt sau đặt đủ 3 khối trong '+a.ok+'/'+a.tested+' bộ thử.':'');
+ note.textContent='Vàng là khối cần đặt. Viền đỏ là dòng sẽ xóa.'+(a.tested?' Ở lượt kế, đặt đủ bộ trong '+a.ok+'/'+a.tested+' bộ thử.':'');
  strip.append(note);$('results').prepend(strip);
 }
-function show(i){if(!answers.length)return;let a=answers[i%answers.length];if(currentRow&&currentRow.board===B.join('')&&currentRow.shapes.every((k,i)=>k===shapeKey(P[i]))&&$('learnOn').checked){currentRow.proposed=a.path.map(t=>({kind:t.kind||'place',k:t.k,i:t.i,mask:String(t.p??0n)}));persistRow(currentRow)}let usage={...itemHistory.counts};$('results').replaceChildren(...a.path.map((s,j)=>{let d=document.createElement('div');d.className='step';let pos=s.i===undefined?'':`hàng ${(s.i>>3)+1}, cột ${s.i%8+1}`;let label=s.kind==='aid'?'Gạch +1 tại '+pos:s.kind==='bomb'?'Bom tại '+pos:s.kind==='remove'?'Xóa toàn bộ khối '+(s.k+1):`Đặt khối ${s.k+1} · xóa ${clear(s.before|s.p)[1]} hàng/cột`;if(s.kind){let t=itemTypes[s.kind];label+= ++usage[t]>2?' · MẤT PHÍ (chỉ mua nếu đồng ý)':' · MIỄN PHÍ';}d.append(`Bước ${j+1}: ${label}`, grid(arr(s.before|s.p),8,false,arr(s.p).flatMap((v,i)=>v?[i]:[]),arr(s.mask).flatMap((v,i)=>v?[i]:[])));if(img&&rects[0]){let c=document.createElement('canvas');c.width=320;c.height=320;let g=c.getContext('2d');let [x,y,w,h]=rects[0];g.drawImage(img,x,y,w,h,0,0,320,320);for(let i=0;i<64;i++){let xx=i%8*40,yy=Math.floor(i/8)*40;g.fillStyle=s.p&bit(i)?'#f5b942':s.before&bit(i)?'#56a8ef':'#102f35';g.globalAlpha=.85;g.fillRect(xx+1,yy+1,38,38);if(s.mask&bit(i)){g.globalAlpha=1;g.strokeStyle='#ff7272';g.lineWidth=3;g.strokeRect(xx+2,yy+2,36,36)}}g.globalAlpha=1;let details=document.createElement('details');let summary=document.createElement('summary');summary.textContent='Xem vị trí trên ảnh bàn cờ';details.append(summary,c);d.append(details)}return d}));previewPlan(a);if(a.path.some(s=>s.kind)){let b=document.createElement('button');b.textContent='Xác nhận đã dùng vật phẩm theo lời giải';b.disabled=!!a.confirmed;b.onclick=()=>{if(a.confirmed)return;a.confirmed=true;recordItems(a.path);$('enableRescue').hidden=true;answers=[a];$('alt').hidden=true;b.disabled=true;b.textContent='Đã lưu số lần sử dụng vật phẩm'};$('results').prepend(b)}$('alt').hidden=answers.length<2}function receiveShortcut(){const raw=location.hash.slice(1);if(!raw.startsWith('img='))return;try{const data=decodeURIComponent(raw.slice(4)).replace(/\s/g,'');if(!data||data.length>2000000||!/^[A-Za-z0-9+/]+={0,2}$/.test(data))throw Error('Dữ liệu ảnh không hợp lệ hoặc quá lớn');const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));if(bytes[0]!==255||bytes[1]!==216||bytes[bytes.length-2]!==255||bytes[bytes.length-1]!==217)throw Error('JPEG thiếu dữ liệu hoặc sai định dạng. Hãy chạy lại Phím tắt.');importImage(new Blob([bytes],{type:'image/jpeg'}),true);}catch(e){++importSeq;++solveSeq;importError(e.message);}}
+function show(i){if(!answers.length)return;let a=answers[i%answers.length];if(currentRow&&currentRow.board===B.join('')&&currentRow.shapes.every((k,i)=>k===shapeKey(P[i]))&&$('learnOn').checked){currentRow.proposed=a.path.map(t=>({kind:t.kind||'place',k:t.k,i:t.i,mask:String(t.p??0n)}));persistRow(currentRow)}$('results').replaceChildren(...a.path.map((s,j)=>{let d=document.createElement('div');d.className='step';let pos=s.i===undefined?'':`hàng ${(s.i>>3)+1}, cột ${s.i%8+1}`;let label=s.kind==='aid'?'Gạch +1 tại '+pos:s.kind==='bomb'?'Bom tại '+pos:s.kind==='remove'?'Xóa toàn bộ khối '+(s.k+1):`Đặt khối ${s.k+1} · xóa ${clear(s.before|s.p)[1]} hàng/cột`;if(s.kind)label+=a.paid?' · TRẢ PHÍ':' · MIỄN PHÍ';d.append(`Bước ${j+1}: ${label}`, grid(arr(s.before|s.p),8,false,arr(s.p).flatMap((v,i)=>v?[i]:[]),arr(s.mask).flatMap((v,i)=>v?[i]:[])));if(img&&rects[0]){let c=document.createElement('canvas');c.width=320;c.height=320;let g=c.getContext('2d');let [x,y,w,h]=rects[0];g.drawImage(img,x,y,w,h,0,0,320,320);for(let i=0;i<64;i++){let xx=i%8*40,yy=Math.floor(i/8)*40;g.fillStyle=s.p&bit(i)?'#f5b942':s.before&bit(i)?'#56a8ef':'#102f35';g.globalAlpha=.85;g.fillRect(xx+1,yy+1,38,38);if(s.mask&bit(i)){g.globalAlpha=1;g.strokeStyle='#ff7272';g.lineWidth=3;g.strokeRect(xx+2,yy+2,36,36)}}g.globalAlpha=1;let details=document.createElement('details');let summary=document.createElement('summary');summary.textContent='Xem vị trí trên ảnh bàn cờ';details.append(summary,c);d.append(details)}return d}));previewPlan(a);if(a.path.some(s=>s.kind)){let b=document.createElement('button');b.textContent=a.paid?'Xác nhận đã dùng vật phẩm trả phí trong trò chơi':'Xác nhận đã dùng vật phẩm theo lời giải';b.disabled=!!a.confirmed;b.onclick=()=>{if(a.confirmed||!answers.includes(a))return;a.confirmed=true;recordItems(a.path);$('enableRescue').hidden=true;answers=[a];$('alt').hidden=true;b.disabled=true;b.textContent='Đã lưu số lần sử dụng vật phẩm'};$('results').prepend(b)}$('alt').hidden=answers.length<2}function receiveShortcut(){const raw=location.hash.slice(1);if(!raw.startsWith('img='))return;try{const data=decodeURIComponent(raw.slice(4)).replace(/\s/g,'');if(!data||data.length>2000000||!/^[A-Za-z0-9+/]+={0,2}$/.test(data))throw Error('Dữ liệu ảnh không hợp lệ hoặc quá lớn');const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));if(bytes[0]!==255||bytes[1]!==216||bytes[bytes.length-2]!==255||bytes[bytes.length-1]!==217)throw Error('JPEG thiếu dữ liệu hoặc sai định dạng. Hãy chạy lại Phím tắt.');importImage(new Blob([bytes],{type:'image/jpeg'}),true);}catch(e){++importSeq;++solveSeq;importError(e.message);}}
 // Persist preferences independently of game counters and learning data.
 const preferenceKey='blockblast.preferences.v1';
 try{if(!localStorage.getItem('bb-balanced-v71')){let p=JSON.parse(localStorage.getItem(preferenceKey)||'{}');p.survivalWeight='6';p.comboWeight='6';localStorage.setItem(preferenceKey,JSON.stringify(p));localStorage.setItem('bb-balanced-v71','1')}}catch(e){}
-const preferenceIds=['strategy','survivalWeight','comboWeight','lookDepth','aid','bomb','remove','learnOn'];
-function validPreference(id,v){if(id==='strategy')return ['fast','survival','smart','deep'].includes(v);if(id==='lookDepth')return ['1','2','3'].includes(v);if(['aid','bomb','remove','learnOn'].includes(id))return typeof v==='boolean';return typeof v==='string'&&v.trim()!==''&&Number.isInteger(Number(v))&&Number(v)>=(id==='comboWeight'?0:1)&&Number(v)<=10;}
+const preferenceIds=['strategy','survivalWeight','comboWeight','lookDepth','aid','bomb','remove','learnOn','paidHints'];
+function validPreference(id,v){if(id==='strategy')return ['fast','survival','smart','deep'].includes(v);if(id==='lookDepth')return ['1','2','3'].includes(v);if(['aid','bomb','remove','learnOn','paidHints'].includes(id))return typeof v==='boolean';return typeof v==='string'&&v.trim()!==''&&Number.isInteger(Number(v))&&Number(v)>=(id==='comboWeight'?0:1)&&Number(v)<=10;}
 function readPreferences(){try{return JSON.parse(localStorage.getItem(preferenceKey)||'{}')||{}}catch(e){return {}}}
-function restorePreferences(){const data=readPreferences();for(const id of preferenceIds){const el=$(id),v=data[id];if(validPreference(id,v)){if(el.type==='checkbox')el.checked=v;else el.value=v;}}$('prefStatus').textContent='Chế độ hiện tại: '+$('strategy').selectedOptions[0].textContent;}
+function restorePreferences(){const data=readPreferences();$('paidHints').checked=data.paidHints===true;for(const id of preferenceIds){const el=$(id),v=data[id];if(validPreference(id,v)){if(el.type==='checkbox')el.checked=v;else el.value=v;}}$('prefStatus').textContent='Chế độ hiện tại: '+$('strategy').selectedOptions[0].textContent;}
 function savePreferences(){const data={};for(const id of preferenceIds){const el=$(id),v=el.type==='checkbox'?el.checked:el.value;if(validPreference(id,v))data[id]=v;}try{localStorage.setItem(preferenceKey,JSON.stringify(data));$('prefStatus').textContent='Đã lưu thiết lập: '+$('strategy').selectedOptions[0].textContent;}catch(e){$('prefStatus').textContent='Không lưu được thiết lập. Mặc định khi mở lại: Chuyên sâu.';}}
 restorePreferences();
-for(const id of preferenceIds){$(id).addEventListener('change',()=>{savePreferences();if(['strategy','aid','bomb','remove'].includes(id))solve()});$(id).addEventListener('input',savePreferences);}
-window.addEventListener('pageshow',()=>restorePreferences());
-window.addEventListener('storage',e=>{if(e.key===preferenceKey)restorePreferences()});
+for(const id of preferenceIds){$(id).addEventListener('change',()=>{savePreferences();if(['strategy','aid','bomb','remove','paidHints'].includes(id))solve()});$(id).addEventListener('input',savePreferences);}
+function restoreOnReturn(){
+ const old=$('paidHints').checked;
+ restorePreferences();
+ if(old!==$('paidHints').checked&&P.some(p=>p.some(Boolean)))solve();
+}
+window.addEventListener('pageshow',restoreOnReturn);
+window.addEventListener('storage',e=>{if(e.key===preferenceKey)restoreOnReturn()});
 window.addEventListener('hashchange',receiveShortcut);receiveShortcut();if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></html>
