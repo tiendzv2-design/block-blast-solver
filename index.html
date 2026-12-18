@@ -1,5 +1,5 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.json"><title>Block Blast Solver</title><style>body{font:16px system-ui;background:#101827;color:#eef4ff;max-width:620px;margin:auto;padding:18px}button,input,select{font:inherit}button,select{background:#29466c;color:white;border:0;border-radius:9px;padding:12px;margin:5px 2px}button.primary{background:#087c70}canvas{max-width:100%;touch-action:none} .grid{display:grid;gap:3px;margin:10px 0;max-width:400px}.cell{aspect-ratio:1;padding:0;margin:0;border-radius:4px;background:#29364b}.on{background:#56a8ef}.pieces{display:flex;gap:12px}.pieces>div{flex:1}.step{display:block;width:100%;margin:16px 0;font-size:17px}.step .grid{max-width:340px}.step button{pointer-events:none}#solution{scroll-margin-top:12px}.step .grid{gap:2px}.new{background:#f5b942}.clear{outline:2px solid #ff7272;outline-offset:-2px}small{color:#b8c9dc}#photo{display:none}#status{white-space:pre-wrap}</style><h1>Block Blast Solver V7.8 Independent Survival</h1><p id="importStatus" role="status"></p><p>Dán ảnh từ Phím tắt hoặc chọn ảnh thủ công.</p><button class="primary" id="paste">Dán ảnh và giải</button><section id="solution"><h2>Lời giải</h2><select id="strategy"><option value="fast">Nhanh</option><option value="survival">Sinh tồn</option><option value="smart">Thông minh</option><option value="deep" selected>Chuyên sâu</option></select><p>Điểm hiện tại: <input id="gameScore" type="number" min="0" max="99999999" placeholder="Chưa đọc được" style="width:125px"> / 30.000 <small id="scoreInfo"></small></p><p id="phaseStatus" role="status"></p><p id="prefStatus" role="status"></p><details><summary>Thiết lập thuật toán nâng cao</summary><label>Trọng số sinh tồn <input id="survivalWeight" type="number" min="1" max="10" value="6"></label><br><label>Trọng số combo <input id="comboWeight" type="number" min="0" max="10" value="6"></label><br><label>Độ sâu mô phỏng <select id="lookDepth"><option value="1">1 lượt</option><option value="2">2 lượt</option><option value="3" selected>3 lượt</option></select></label><button onclick="solve()">Áp dụng và giải lại</button></details><fieldset><legend>Vật phẩm cứu bàn cờ</legend><p>Tự động đề xuất chỉ khi không thể đặt hết khối.</p><p id="rescueStatus">Vật phẩm đang tắt.</p><label><input type="checkbox" id="aid" checked> Gạch +1</label> <label><input type="checkbox" id="bomb" checked> Bom</label> <label><input type="checkbox" id="remove" checked> Xóa khối</label><br><p>Mỗi loại có 2 lượt miễn phí và 1 lượt mất phí. Chỉ đề xuất lượt mất phí sau khi hết cả 6 lượt miễn phí.</p><p id="itemStats"></p><details id="editCounts"><summary>Chỉnh bộ đếm thủ công</summary><p><small>Chọn số lần thực tế đã dùng trong ván (0–3, gồm lượt mất phí), không phải số lượt còn lại.</small></p><div id="countInputs"></div><button type="button" id="saveCounts">Lưu bộ đếm</button><button type="button" id="cancelCounts">Hủy</button></details><button id="newGame" type="button">Bắt đầu ván mới</button><br><small>Chỉ ghi nhận vật phẩm sau khi xác nhận đã dùng. Bộ đếm cộng dồn trong ván.</small></fieldset><details><summary>Dữ liệu tự học</summary><p id="learnStats">Đang mở dữ liệu…</p><label><input id="learnOn" type="checkbox" checked> Thu thập và học từ ảnh</label><br><button id="exportLearn">Xuất JSON</button><label> Nhập JSON <input id="importLearn" type="file" accept="application/json,.json"></label><button id="clearLearn">Xóa dữ liệu học</button><p><small>Lưu bàn cờ, hình dạng khối, điểm và thông tin lượt mới; không lưu ảnh. Mẫu nhận diện tự động có thể sai; không biết trước khối thật.</small></p></details><p id="status" role="status"></p><button type="button" class="primary" id="enableRescue" hidden style="width:100%;margin:8px 0 16px">Bật vật phẩm hỗ trợ và tìm phương án</button><div id="results"></div><button id="alt" hidden onclick="show(++choice)">Phương án khác</button><p><small>Vàng: đặt khối hoặc gạch +1. Viền đỏ: ô sẽ xóa. Vật phẩm cần thao tác trong trò chơi. Cân bằng tích lũy hàng/cột, chuỗi xóa và sinh tồn; tăng bảo vệ khoảng trống 3×3 khi nguy hiểm. Mô phỏng không biết trước khối thật.</small></p></section><p><small>Nếu Safari không cho đọc bảng nhớ tạm, chạm giữ ô bên dưới rồi chọn Dán (nếu có), hoặc chọn ảnh thủ công.</small></p><div id="pastezone" contenteditable="true" role="textbox" aria-label="Vùng dán ảnh" style="border:1px dashed #789;padding:12px;border-radius:8px">Chạm giữ để dán ảnh</div><input type="file" id="file" accept="image/*"><p><small>Nếu nhận diện sai, dùng các nút khoanh vùng trên ảnh hoặc sửa ô trực tiếp.</small></p><div id="photo"><canvas id="cv"></canvas><div><button onclick="mode=0">Khoanh bàn 8×8</button><button onclick="mode=1">Khoanh khối 1</button><button onclick="mode=2">Khoanh khối 2</button><button onclick="mode=3">Khoanh khối 3</button><button onclick="auto()">Nhận diện lại</button></div></div><h2>Bàn cờ</h2><div id="board"></div><button onclick="B.fill(0);render()">Xóa bàn</button><h2>Ba khối (chạm ô để sửa)</h2><div class="pieces" id="pieces"></div><button onclick="P.forEach(p=>p.fill(0));render()">Xóa khối</button><button class="primary" onclick="solve()">Tìm lời giải</button><script>
-let B=Array(64).fill(0),P=Array.from({length:3},()=>Array(25).fill(0)),mode=0,choice=0,answers=[],img=null,rects=[],start=null;const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d',{willReadFrequently:true});function grid(a,n,click,marks=[],clears=[]){let d=document.createElement('div');d.className='grid';d.style.gridTemplateColumns=`repeat(${n},1fr)`;a.forEach((v,i)=>{let b=document.createElement('button');b.className='cell'+(v?' on':'')+(marks.includes(i)?' new':'')+(clears.includes(i)?' clear':'');b.setAttribute('aria-label',`${Math.floor(i/n)+1},${i%n+1}`);if(click)b.onclick=()=>{a[i]^=1;++solveSeq;$('enableRescue').hidden=true;$('rescueStatus').textContent='Vật phẩm đang tắt.';answers=[];$('results').replaceChildren();$('alt').hidden=true;$('status').textContent='Đã sửa dữ liệu. Hãy tìm lời giải lại.';render()};d.append(b)});return d}function render(){$('board').replaceChildren(grid(B,8,true));$('pieces').replaceChildren(...P.map((p,i)=>{let d=document.createElement('div');d.append('Khối '+(i+1),grid(p,5,true));return d}))}render();let importSeq=0, solveSeq=0;
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.json"><title>Block Blast Solver V7.9</title><style>body{font:16px system-ui;background:#101827;color:#eef4ff;max-width:620px;margin:auto;padding:18px}button,input,select{font:inherit}button,select{background:#29466c;color:white;border:0;border-radius:9px;padding:12px;margin:5px 2px}button.primary{background:#087c70}canvas{max-width:100%;touch-action:none} .grid{display:grid;gap:3px;margin:10px 0;max-width:400px}.cell{aspect-ratio:1;padding:0;margin:0;border-radius:4px;background:#29364b}.on{background:#56a8ef}.pieces{display:flex;gap:12px}.pieces>div{flex:1}.step{display:block;width:100%;margin:16px 0;font-size:17px}.step .grid{max-width:340px}.step button{pointer-events:none}#solution{scroll-margin-top:12px}.step .grid{gap:2px}.new{background:#f5b942}.clear{outline:2px solid #ff7272;outline-offset:-2px}small{color:#b8c9dc}#photo{display:none}#status{white-space:pre-wrap}.overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px;padding:12px 8px;margin:10px 0;border-radius:12px;background:#192840}.overview strong,.overview small{grid-column:1/-1;line-height:1.45}.overview strong{color:#8be9d1;font-size:16px}.overview>div{text-align:center;font-size:13px}.overview .grid{gap:1px;margin:6px 0 0}.overview .cell{border-radius:2px;pointer-events:none;min-width:0}.overview .clear{outline-width:1px;outline-offset:-1px}#rescueStatus{color:#ffdb86}#solution{scroll-margin-top:6px}#status{margin-bottom:6px}#results{scroll-margin-top:12px}</style><h1>Block Blast Solver V7.9 · Mục tiêu 30.000</h1><p id="importStatus" role="status"></p><p>Dán ảnh từ Phím tắt hoặc chọn ảnh thủ công.</p><button class="primary" id="paste">Dán ảnh và giải</button><section id="solution"><h2>Lời giải</h2><select id="strategy"><option value="fast">Nhanh</option><option value="survival">Sinh tồn</option><option value="smart">Thông minh</option><option value="deep" selected>Chuyên sâu</option></select><p>Điểm hiện tại: <input id="gameScore" type="number" min="0" max="99999999" placeholder="Chưa đọc được" style="width:125px"> / 30.000 <small id="scoreInfo"></small></p><p id="phaseStatus" role="status"></p><p id="prefStatus" role="status"></p><p id="status" role="status"></p><button type="button" class="primary" id="enableRescue" hidden style="width:100%;margin:8px 0 16px">Bật vật phẩm hỗ trợ và tìm phương án</button><p id="rescueStatus">Chỉ xét các loại đã chọn khi không thể đặt hết khối.</p><div id="results"></div><button id="alt" hidden onclick="show(++choice)">Phương án khác</button><details><summary>Thiết lập thuật toán nâng cao</summary><label>Trọng số sinh tồn <input id="survivalWeight" type="number" min="1" max="10" value="6"></label><br><label>Trọng số combo <input id="comboWeight" type="number" min="0" max="10" value="6"></label><br><label>Độ sâu mô phỏng <select id="lookDepth"><option value="1">1 lượt</option><option value="2">2 lượt</option><option value="3" selected>3 lượt</option></select></label><button onclick="solve()">Áp dụng và giải lại</button></details><fieldset><legend>Vật phẩm cứu bàn cờ</legend><p>Tự động đề xuất chỉ khi không thể đặt hết khối.</p><label><input type="checkbox" id="aid" checked> Gạch +1</label> <label><input type="checkbox" id="bomb" checked> Bom</label> <label><input type="checkbox" id="remove" checked> Xóa khối</label><br><p>Mỗi loại có 2 lượt miễn phí và 1 lượt mất phí. Chỉ đề xuất lượt mất phí sau khi hết cả 6 lượt miễn phí.</p><p id="itemStats"></p><details id="editCounts"><summary>Chỉnh bộ đếm thủ công</summary><p><small>Chọn số lần thực tế đã dùng trong ván (0–3, gồm lượt mất phí), không phải số lượt còn lại.</small></p><div id="countInputs"></div><button type="button" id="saveCounts">Lưu bộ đếm</button><button type="button" id="cancelCounts">Hủy</button></details><button id="newGame" type="button">Bắt đầu ván mới</button><br><small>Chỉ ghi nhận vật phẩm sau khi xác nhận đã dùng. Bộ đếm cộng dồn trong ván.</small></fieldset><details><summary>Dữ liệu tự học</summary><p id="learnStats">Đang mở dữ liệu…</p><label><input id="learnOn" type="checkbox" checked> Thu thập và học từ ảnh</label><br><button id="exportLearn">Xuất JSON</button><label> Nhập JSON <input id="importLearn" type="file" accept="application/json,.json"></label><button id="clearLearn">Xóa dữ liệu học</button><p><small>Lưu bàn cờ, hình dạng khối, điểm và thông tin lượt mới; không lưu ảnh. Mẫu nhận diện tự động có thể sai; không biết trước khối thật.</small></p></details><p><small>Vàng: đặt khối hoặc gạch +1. Viền đỏ: ô sẽ xóa. Vật phẩm cần thao tác trong trò chơi. Cân bằng tích lũy hàng/cột, chuỗi xóa và sinh tồn; tăng bảo vệ khoảng trống 3×3 khi nguy hiểm. Mô phỏng không biết trước khối thật.</small></p></section><p><small>Nếu Safari không cho đọc bảng nhớ tạm, chạm giữ ô bên dưới rồi chọn Dán (nếu có), hoặc chọn ảnh thủ công.</small></p><div id="pastezone" contenteditable="true" role="textbox" aria-label="Vùng dán ảnh" style="border:1px dashed #789;padding:12px;border-radius:8px">Chạm giữ để dán ảnh</div><input type="file" id="file" accept="image/*"><p><small>Nếu nhận diện sai, dùng các nút khoanh vùng trên ảnh hoặc sửa ô trực tiếp.</small></p><div id="photo"><canvas id="cv"></canvas><div><button onclick="mode=0">Khoanh bàn 8×8</button><button onclick="mode=1">Khoanh khối 1</button><button onclick="mode=2">Khoanh khối 2</button><button onclick="mode=3">Khoanh khối 3</button><button onclick="auto()">Nhận diện lại</button></div></div><h2>Bàn cờ</h2><div id="board"></div><button onclick="B.fill(0);resetPlan();render()">Xóa bàn</button><h2>Ba khối (chạm ô để sửa)</h2><div class="pieces" id="pieces"></div><button onclick="P.forEach(p=>p.fill(0));resetPlan();render()">Xóa khối</button><button class="primary" onclick="solve()">Tìm lời giải</button><script>
+let B=Array(64).fill(0),P=Array.from({length:3},()=>Array(25).fill(0)),mode=0,choice=0,answers=[],img=null,rects=[],start=null;const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d',{willReadFrequently:true});function grid(a,n,click,marks=[],clears=[]){let d=document.createElement('div');d.className='grid';d.style.gridTemplateColumns=`repeat(${n},1fr)`;a.forEach((v,i)=>{let b=document.createElement('button');b.className='cell'+(v?' on':'')+(marks.includes(i)?' new':'')+(clears.includes(i)?' clear':'');b.setAttribute('aria-label',`${Math.floor(i/n)+1},${i%n+1}`);if(click)b.onclick=()=>{a[i]^=1;++solveSeq;$('enableRescue').hidden=true;$('rescueStatus').textContent='Chỉ xét các loại đã chọn khi không thể đặt hết khối.';answers=[];$('results').replaceChildren();$('alt').hidden=true;$('status').textContent='Đã sửa dữ liệu. Hãy tìm lời giải lại.';render()};d.append(b)});return d}function render(){$('board').replaceChildren(grid(B,8,true));$('pieces').replaceChildren(...P.map((p,i)=>{let d=document.createElement('div');d.append('Khối '+(i+1),grid(p,5,true));return d}))}render();let importSeq=0, solveSeq=0;
 function importError(message){$('importStatus').textContent=message; $('photo').style.display='none'; img=null; B.fill(0); P.forEach(p=>p.fill(0)); answers=[]; $('results').replaceChildren(); $('alt').hidden=true; $('status').textContent=''; render();}
 async function importImage(blob,fromShortcut=false){const seq=++importSeq; ++solveSeq; importError('Đang đọc ảnh…'); const url=URL.createObjectURL(blob); try{const im=new Image(); await new Promise((resolve,reject)=>{im.onload=resolve;im.onerror=()=>reject(Error('Không giải mã được ảnh'));im.src=url}); if(im.decode)await im.decode(); if(seq!==importSeq)return; const source=document.createElement('canvas'); source.width=im.naturalWidth;source.height=im.naturalHeight; if(!source.width||!source.height)throw Error('Ảnh không có kích thước'); const sc=source.getContext('2d',{willReadFrequently:true});sc.drawImage(im,0,0);const d=sc.getImageData(0,0,source.width,source.height).data;let colorful=0,total=0;for(let i=0;i<d.length;i+=64){total++;if(Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2])>25)colorful++;}if(colorful/total<0.015)throw Error('Ảnh xám hoặc thiếu nội dung màu. Hãy thử chụp lại hoặc chọn ảnh gốc.');img=source;cv.width=source.width;cv.height=source.height;$('photo').style.display='block';auto();$('importStatus').textContent='Đã nhận ảnh '+source.width+' × '+source.height+' pixel.';if(fromShortcut)history.replaceState(null,'',location.pathname+location.search);}catch(e){if(seq===importSeq)importError(e.message||'Lỗi đọc ảnh');}finally{URL.revokeObjectURL(url);}}
 $('paste').onclick=async()=>{try{if(!navigator.clipboard||!navigator.clipboard.read)throw Error('Safari không hỗ trợ đọc ảnh trực tiếp.');const items=await navigator.clipboard.read();for(const item of items){const type=item.types.find(t=>t.startsWith('image/'));if(type){await importImage(await item.getType(type));return;}}throw Error('Bảng nhớ tạm không chứa ảnh.');}catch(e){$('importStatus').textContent=(e.message||'Không đọc được bảng nhớ tạm')+' Hãy thử dán vào ô bên dưới hoặc chọn ảnh thủ công.';}};
@@ -13,7 +13,7 @@ const lines=Array.from({length:16},(_,i)=>Array.from({length:8},(_,j)=>i<8?i*8+j
 const shape=(rows)=>Array.from({length:25},(_,i)=>+(rows[i/5|0]?.[i%5]==='1'));
 const catalog=[['1'],['11'],['1','1'],['111'],['1','1','1'],['1111'],['1','1','1','1'],['11111'],['1','1','1','1','1'],['11','11'],['111','111'],['11','11','11'],['111','111','111'],['10','11'],['01','11'],['11','10'],['11','01'],['100','111'],['001','111'],['111','100'],['111','001'],['10','10','11'],['01','01','11'],['11','10','10'],['11','01','01'],['011','110'],['110','011'],['01','11','10'],['10','11','01'],['111','010'],['010','111']].map(r=>placements(shape(r)));
 const square=catalog[12];const FULL=(1n<<64n)-1n;const leftEdge=0x0101010101010101n,rightEdge=0x8080808080808080n;
-const evalCache=new Map();
+
 let config={survival:5,combo:2,depth:1,remaining:9};
 function neighbors(f){return (((f&~rightEdge)<<1n)|((f&~leftEdge)>>1n)|(f<<8n)|(f>>8n))&FULL;}
 function spaceMetrics(m){let f=FULL^m,rest=f,largest=0,components=0;while(rest){let region=rest&-rest,prev;do{prev=region;region|=neighbors(region)&rest}while(region!==prev);largest=Math.max(largest,pop(region));components++;rest&=~region;}return {free:pop(f),largest,components,isolated:pop(f&~neighbors(f)),pairs:pop(f&(f>>8n))+pop(f&(f>>1n)&~rightEdge),squares:square.reduce((n,p)=>n+(!(m&p)?1:0),0)};}
@@ -24,15 +24,19 @@ const phases=[{name:'Tăng tốc',point:45,combo:35,safe:20},{name:'Cân bằng'
 function phaseProfile(score){return phases[phaseIndex(score)]||phases[1];}
 function sampleWeight(row,score){if(row.game==='mxr8qfbd')return 0;let a=phaseIndex(row.score),b=phaseIndex(score);return a<0||b<0?1:a===b?4:Math.abs(a-b)===1?2:1;}
 function phaseReport(){let n=[0,0,0,0,0],big=[0,0,0,0,0],double=[0,0,0,0,0];for(const r of learnRows.values()){let i=phaseIndex(r.score);if(i<0)i=4;n[i]++;let k=r.shapes.filter(x=>x==='0,1,2,5,6,7,10,11,12').length;big[i]+=k>0;double[i]+=k>=2;}return n.map((v,i)=>`${['0–10.999','11.000–17.999','18.000–21.999','22.000+','Chưa rõ điểm'][i]}: ${v} mẫu, ${big[i]} có 3×3, ${double[i]} có ≥2 khối 3×3`).join(' · ');}
-function comboReward(n,streak=0){return n?(18*n+9*n*(n-1))*(config.phase?.point||30)/30+(12+9*Math.min(streak,3))*(config.phase?.combo||30)/30:0;}
+// Utility for distributing clears, not the game's numerical scoring rule.
+function comboReward(n,streak=0){
+ if(!n)return 0;
+ return (24*n+4*n*(n-1))*(.75+.25*config.phase.point/30)+
+        (38+8*Math.min(streak,2))*(.8+.2*config.phase.combo/30);
+}
 function nextStreak(n,streak){return n?streak+1:Math.max(0,streak-1);}
-function balancedValue(m,score,fast=false){let x=spaceMetrics(m),a=fragmentMetrics(m);let danger=a.reserve===0?1:a.reserve===1?.55:x.free<24?.35:0;let safety=fast?evaluate(m):survivalValue(m);return (safety-180*danger)*config.survival/6*(config.phase?.safe||40)/40+score*config.combo/6*(1-danger*.35);}
 
 // Smart Gap: exact shape fit for small enclosed components, plus narrow pockets.
 const gapCache=new Map();let gapWeights=new Map();
 function gapKey(region){let cells=[];for(let i=0;i<64;i++)if(region&bit(i))cells.push(i);let x=Math.min(...cells.map(i=>i%8)),y=Math.min(...cells.map(i=>i>>3));if(cells.some(i=>i%8-x>=5||(i>>3)-y>=5))return '';return cells.map(i=>((i>>3)-y)*5+i%8-x).sort((a,b)=>a-b).join(',');}
 const gapCatalog=new Set(catalog.map(g=>gapKey(g[0])));
-function prepareGapWeights(){gapCache.clear();gapWeights=new Map();if(!$('learnOn').checked||learnRows.size<30)return;let total=0;for(const r of learnRows.values())for(const k of r.shapes){let w=sampleWeight(r,scoreValue());gapWeights.set(k,(gapWeights.get(k)||0)+w);total+=w;}for(const [k,n] of gapWeights)gapWeights.set(k,total?n/total:0);}
+function prepareGapWeights(){gapCache.clear();gapWeights=new Map();if(!$('learnOn').checked||learnRows.size<30)return;let total=0;const score=scoreValue();for(const r of learnRows.values())if(r!==currentRow&&r.game!=='mxr8qfbd')for(const k of r.shapes){let w=sampleWeight(r,score);gapWeights.set(k,(gapWeights.get(k)||0)+w);total+=w;}for(const [k,n] of gapWeights)gapWeights.set(k,total?n/total:0);}
 function smartGap(m){if(gapCache.has(m))return gapCache.get(m);let f=FULL^m,rest=f,penalty=0,small=0,hard=0;while(rest){let region=rest&-rest,prev;do{prev=region;region|=neighbors(region)&rest;}while(region!==prev);rest&=~region;let n=pop(region);if(n>6)continue;small++;let k=gapKey(region),known=gapCatalog.has(k)||gapWeights.has(k),freq=gapWeights.get(k)||0;let cost=n===1?5:n===2?9:n===3?8:6;if(!known){cost+=12;hard++;}else if(gapWeights.size){cost+=10*(1-Math.min(1,freq/.06));}penalty+=cost;}
 // Count one-cell-wide dead ends, including pockets connected to larger regions.
 let a=((f&~rightEdge)<<1n)&FULL,b=(f&~leftEdge)>>1n,c=(f<<8n)&FULL,d=f>>8n;let two=(a&b)|(a&c)|(a&d)|(b&c)|(b&d)|(c&d);let ends=pop(f&(a|b|c|d)&~two);penalty+=ends*2.5;let out={penalty,small,hard,ends};if(gapCache.size<60000)gapCache.set(m,out);return out;}
@@ -40,11 +44,6 @@ let a=((f&~rightEdge)<<1n)&FULL,b=(f&~leftEdge)>>1n,c=(f<<8n)&FULL,d=f>>8n;let t
 // V7.3: exact independent 3x3 reserve, near-fit windows, and scattered blockers.
 const fragmentCache=new Map();
 function fragmentMetrics(m){if(fragmentCache.has(m))return fragmentCache.get(m);let free=[],near1=0,near2=0,covered=0n;for(const p of square){let n=pop(m&p);if(!n){free.push(p);covered|=p;}else if(n===1)near1++;else if(n===2)near2++;}let reserve=free.length?1:0;outer:for(let i=0;i<free.length;i++)for(let j=i+1;j<free.length;j++)if(!(free[i]&free[j])){reserve=2;break outer;}let isolated=pop(m&~neighbors(m));let boundary=pop(neighbors(m)&(FULL^m));let out={reserve,windows:free.length,near1,near2,covered:pop(covered),isolated,boundary};if(fragmentCache.size<60000)fragmentCache.set(m,out);return out;}
-function fragmentValue(m){let a=fragmentMetrics(m),risk=1+(6-config.remaining)/6;return risk*(a.reserve*55+Math.min(a.windows,12)*3+a.covered*.7+Math.min(a.near1,8)*1.5+Math.min(a.near2,8)*.5-a.isolated*7-a.boundary*1.2-(a.reserve===0?95:a.reserve===1?30:0));}
-// V7.4: filter completed plans, never intermediate boards or incomplete solutions.
-function protectLargeBlocks(plans){if(!plans.length)return plans;const safe=plans.filter(a=>fragmentMetrics(a.m).windows>0);return safe.length?safe:plans;}
-function largeBlockBonus(m){const a=fragmentMetrics(m),risk=1+(6-config.remaining)/6;return risk*(Math.min(a.windows,12)*4+a.reserve*20-(a.windows===0?80:0));}
-function evaluate(m){if(evalCache.has(m))return evalCache.get(m);let x=spaceMetrics(m);let near=lines.reduce((v,l)=>{let n=pop(m&l);return v+(n===7?3:n===6?1:0)},0);let value=x.free*2+x.largest*2+x.pairs*.7-x.isolated*12-x.components*3+x.squares*5+near-smartGap(m).penalty+fragmentValue(m)+largeBlockBonus(m); if(evalCache.size<60000)evalCache.set(m,value);return value;}
 const learnLimit=20000,learnRows=new Map();let learnDB=null,learnReady=false;
 function shapeKey(p){let cells=p.flatMap((v,i)=>v?[[i%5,Math.floor(i/5)]]:[]);if(!cells.length)return '';let x=Math.min(...cells.map(c=>c[0])),y=Math.min(...cells.map(c=>c[1]));return cells.map(c=>(c[1]-y)*5+c[0]-x).sort((a,b)=>a-b).join(',')}
 function keyPiece(k){let a=Array(25).fill(0);for(let i of k.split(',').map(Number))a[i]=1;return a}
@@ -61,18 +60,48 @@ function readScore(){let c=document.createElement('canvas');c.width=710;c.height
 function scoreValue(){let v=$('gameScore').value;return v!==''&&Number.isSafeInteger(+v)&&+v>=0?+v:null}
 function captureScore(){let v=readScore();$('gameScore').value=v===null?'':v;$('scoreInfo').textContent=v===null?'Không chắc chắn – nhập tay nếu cần':'Đọc tự động – có thể sửa';}
 $('gameScore').onchange=()=>{if(currentRow){currentRow.score=scoreValue();persistRow(currentRow)}$('scoreInfo').textContent='Điểm đã chỉnh thủ công – hãy tìm lời giải lại';++solveSeq;answers=[];$('results').replaceChildren();$('alt').hidden=true;$('enableRescue').hidden=true;$('phaseStatus').textContent='Chiến thuật: '+phaseProfile(scoreValue()).name;};
-function strictRank(best){let safe=best.filter(a=>square.some(p=>!(a.m&p)));return safe.length?safe:best}
-function independentSquares(m){let free=square.filter(p=>!(m&p));return free.some((p,i)=>free.slice(i+1).some(q=>!(p&q)))?1:0}
 
 function collectSample(){if(!$('learnOn').checked||!P.every(p=>p.some(Boolean)))return;let r={board:B.join(''),shapes:P.map(shapeKey),time:Date.now(),score:scoreValue(),game:gameMeta.id,items:{...itemHistory.counts}};let k=rowKey(r);if(gameMeta.last!==k){gameMeta.turn++;gameMeta.last=k;saveGame()}r.turn=gameMeta.turn;currentRow=learnRows.get(k)||r;if(addRow(r)===false&&learnRows.has(k)&&currentRow.score==null&&r.score!==null){Object.assign(currentRow,r);persistRow(currentRow)}learnStatus()}
 function openLearning(){if(!window.indexedDB){learnStatus();return}let req=indexedDB.open('bb-learning-v67',1);req.onupgradeneeded=()=>req.result.createObjectStore('samples');req.onerror=learnStatus;req.onsuccess=()=>{learnDB=req.result;let tx=learnDB.transaction('samples','readonly'),q=tx.objectStore('samples').getAll();q.onsuccess=()=>{for(let r of q.result)addRow(r,false);learnReady=true;for(let r of learnRows.values())persistRow(r);learnStatus()}}}
 function contextBin(board){let empty=board.split('0').length-1,large=0;for(let y=0;y<6;y++)for(let x=0;x<6;x++){let ok=true;for(let dy=0;dy<3;dy++)for(let dx=0;dx<3;dx++)if(board[(y+dy)*8+x+dx]==='1')ok=false;if(ok)large++}return [Math.floor(empty/8),Math.min(3,large)]}
-function learnedPool(m){let target=contextBin(arr(m).join('')),pool=[],global=new Map(),local=new Map();for(let r of learnRows.values()){let b=contextBin(r.board),near=Math.abs(b[0]-target[0])<=1&&b[1]===target[1];for(let k of r.shapes){global.set(k,(global.get(k)||0)+1);if(near)local.set(k,(local.get(k)||0)+1)}}for(let [k,n] of global)pool.push({p:placements(keyPiece(k)),w:n+3*(local.get(k)||0)});return pool}
-function scenarios(n,m){let seed=1234567;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};let count=learnRows.size,rate=count<30?0:count<200?.4:count<500?.6:count<1000?.8:.9,target=contextBin(arr(m).join('')),score=scoreValue(),pool=[],sum=0;if($('learnOn').checked&&rate)for(let r of learnRows.values()){let b=contextBin(r.board),w=sampleWeight(r,score)*(1+(Math.abs(b[0]-target[0])<=1&&b[1]===target[1]?3:0));sum+=w;pool.push({r,end:sum})}let cache=new Map();function sample(){if(sum>0&&rand()<rate){let v=rand()*sum,l=0,h=pool.length-1;while(l<h){let mid=(l+h)>>1;if(pool[mid].end>v)h=mid;else l=mid+1}return pool[l].r.shapes.map(k=>{if(!cache.has(k))cache.set(k,placements(keyPiece(k)));return cache.get(k)})}return Array.from({length:3},()=>catalog[Math.floor(rand()*catalog.length)])}let sets=Array.from({length:n},()=>Array.from({length:config.depth},sample));sets.push(Array.from({length:config.depth},()=>[square,square,square]),Array.from({length:config.depth},()=>[square,catalog[7],catalog[8]]));return sets}
+// Sample intact trays from local history plus a separate prior with variable shapes.
+// A blank installation must still anticipate diagonal and 5-cell corner pieces.
+const moreShapes=[['10','01'],['01','10'],['100','010','001'],['001','010','100'],
+ ['111','100','100'],['111','001','001'],['100','100','111'],['001','001','111'],
+ ['101','111'],['111','101'],['11','10','11'],['11','01','11'],
+ ['10','11','10'],['01','11','01'],['010','111','010']].map(r=>placements(shape(r)));
+const prior=[...catalog.slice(1,12),...catalog.slice(13),...moreShapes,
+ catalog[3],catalog[4],catalog[9],catalog[10],catalog[11],catalog[10],catalog[11]];
+const contextCache=new WeakMap();
+function scenarios(n,m){
+ let seed=(Number(m&0xffffffffn)^Number(m>>32n)^1234567)>>>0;
+ const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+ const target=contextBin(arr(m).join('')),pool=[],cache=new Map();let sum=0;
+ if($('learnOn').checked)for(const r of learnRows.values()){
+   if(r===currentRow||r.game==='mxr8qfbd')continue;
+   let b=contextCache.get(r);
+   if(!b){b=contextBin(r.board);contextCache.set(r,b)}
+   sum+=sampleWeight(r,config.gameScore)*(1+(Math.abs(b[0]-target[0])<=1&&b[1]===target[1]?1:0));
+   pool.push({r,end:sum});
+ }
+ const ratio=Math.min(.68,pool.length/250);
+ function sample(){
+   if(sum&&rand()<ratio){
+     let v=rand()*sum,l=0,h=pool.length-1;
+     while(l<h){let j=(l+h)>>1;if(pool[j].end>v)h=j;else l=j+1}
+     return pool[l].r.shapes.map(k=>{if(!cache.has(k))cache.set(k,placements(keyPiece(k)));return cache.get(k)});
+   }
+   const u=rand();
+   return Array.from({length:3},(_,i)=>u<[.54,.06,0][i]?square:prior[Math.floor(rand()*prior.length)]);
+ }
+ // Generate the primary test cases first, independently of the rollout depth.
+ const sets=Array.from({length:n},()=>[sample()]);
+ for(const rounds of sets.slice(0,8))while(rounds.length<config.depth)rounds.push(sample());
+ return sets;
+}
 $('exportLearn').onclick=()=>{let u=URL.createObjectURL(new Blob([JSON.stringify({version:1,samples:[...learnRows.values()]})],{type:'application/json'}));let a=document.createElement('a');a.href=u;a.download='blockblast-learning.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
 $('importLearn').onchange=async()=>{try{let f=$('importLearn').files[0];if(!f)return;if(f.size>12000000)throw Error('File quá lớn');let d=JSON.parse(await f.text());if(d.version!==1||!Array.isArray(d.samples)||!d.samples.every(validRow))throw Error('Dữ liệu không hợp lệ');let n=0;for(let r of d.samples)n+=+addRow(r);learnStatus();alert('Đã nhập '+n+' mẫu mới')}catch(e){alert(e.message)}$('importLearn').value=''};
 $('clearLearn').onclick=()=>{if(!confirm('Xóa toàn bộ dữ liệu học?'))return;learnRows.clear();if(learnDB)learnDB.transaction('samples','readwrite').objectStore('samples').clear();learnStatus()};openLearning();
-function rollout(m,sets,deadline=Infinity){let total=0,done=0;for(const rounds of sets){let board=m,reward=0;for(const group of rounds){let beam=[{m:board,left:[0,1,2],score:0,streak:0}],placed=0;for(let d=0;d<3;d++){let nexts=new Map();for(const a of beam)for(const k of a.left)for(const p of group[k])if(!(a.m&p)){let [next,n]=clear(a.m|p),left=a.left.filter(i=>i!==k),score=a.score+comboReward(n,a.streak),streak=nextStreak(n,a.streak),key=next+':'+left.join(',')+':'+streak;let old=nexts.get(key);if(!old||old.score<score)nexts.set(key,{m:next,left,score,streak,val:balancedValue(next,score,true)});}if(!nexts.size)break;beam=[...nexts.values()].sort((a,b)=>b.val-a.val).slice(0,3);placed++;if(performance.now()>deadline)return null;}board=beam[0].m;reward+=placed*60+(placed===3?80:0)+beam[0].score;if(placed<3)break;}total+=reward+evaluate(board)*.15;done++;}return total/done;}
 
 // Search all ordinary moves first. Rescue uses iterative deepening and a shared deadline.
 function rescue(initial,active,ps,allowed,ms=3500,history={last:0,counts:{1:0,2:0,4:0}},extra=false,manual=null){
@@ -84,21 +113,21 @@ function rescue(initial,active,ps,allowed,ms=3500,history={last:0,counts:{1:0,2:
  for(let paidLimit=extra?1:0;paidLimit<=(extra?1:0);paidLimit++){
    const deadline=end;
    for(let budget=1;budget<=Math.min(capacity,extra?1:capacity);budget++){
-   let best=null,more=false,timeout=false;const seen=new Map();
+   let best=null,timeout=false;const seen=new Map();
    function visit(m,left,path,score,deleted,last,counts,remaining,placing){
     if(timeout)return;if((++nodes&63)===0&&performance.now()>deadline){timeout=true;return;}
-    if(!left.length){let val=balancedValue(m,score)-deleted*25;if(!best||Number(fragmentMetrics(m).windows>0)>Number(fragmentMetrics(best.m).windows>0)||(Boolean(fragmentMetrics(m).windows)===Boolean(fragmentMetrics(best.m).windows)&&val>best.val))best={m,path,score,val};return;}
+    if(!left.length){let val=quality(m,score*.22)-deleted*25+(square.some(p=>!(m&p))?30:0);if(!best||val>best.val)best={m,path,score,val};return;}
     let key=[m,left.join(','),counts[1],counts[2],counts[4],placing,deleted].join(':');
     let old=seen.get(key);if(old&&old.remaining>=remaining&&old.score>=score)return;seen.set(key,{remaining,score});
-    for(let k of left)for(let p of ps[k])if(!(m&p)){let [next,n,mask]=clear(m|p);visit(next,left.filter(i=>i!==k),[...path,{k,before:m,p,mask,next}],score+comboReward(n),deleted,last,counts,remaining,true);if(timeout)return;}
-    if(placing)return;
-    function use(t,next,rest,step,n=0,d=0){if(!(allowed&t)||counts[t]>=caps[t])return;let paid=[1,2,4].reduce((n,x)=>n+Math.max(0,counts[x]-Math.max(2,initialCounts[x])),0);if(counts[t]>=2&&paid>=paidLimit)return;if(!remaining){more=true;return;}let c={...counts,[t]:counts[t]+1};visit(next,rest,[...path,step],score+comboReward(n),deleted+d,t,c,remaining-1,false);}
+    if(!remaining)for(let k of left)for(let p of ps[k])if(!(m&p)){let [next,n,mask]=clear(m|p);visit(next,left.filter(i=>i!==k),[...path,{k,before:m,p,mask,next}],score+comboReward(n),deleted,last,counts,remaining,true);if(timeout)return;}
+    if(placing||!remaining)return;
+    function use(t,next,rest,step,n=0,d=0){if(!(allowed&t)||counts[t]>=caps[t])return;let paid=[1,2,4].reduce((n,x)=>n+Math.max(0,counts[x]-Math.max(2,initialCounts[x])),0);if(counts[t]>=2&&paid>=paidLimit)return;let c={...counts,[t]:counts[t]+1};visit(next,rest,[...path,step],score+comboReward(n),deleted+d,t,c,remaining-1,false);}
     if(allowed&1)for(let i=0;i<64;i++)if(!(m&bit(i))){let p=bit(i),[next,n,mask]=clear(m|p);use(1,next,left,{kind:'aid',i,before:m,p,mask,next},n);if(timeout)return;}
     if(allowed&2){let masks=new Set();for(let i=0;i<64;i++){let r=i>>3,c=i%8,mask=bit(i);if(r)mask|=bit(i-8);if(r<7)mask|=bit(i+8);if(c)mask|=bit(i-1);if(c<7)mask|=bit(i+1);mask&=m;if(!mask||masks.has(mask))continue;masks.add(mask);use(2,m&~mask,left,{kind:'bomb',i,before:m,p:0n,mask,next:m&~mask});if(timeout)return;}}
     if(allowed&4)for(let k of left){use(4,m,left.filter(i=>i!==k),{kind:'remove',k,before:m,p:0n,mask:0n,next:m},0,1);if(timeout)return;}
    }
    visit(initial,active,[],0,0,history.last,initialCounts,budget,false);
-   cut=cut||timeout;if(best)return {best,cut,nodes,budget};if(timeout)return {best:null,cut:true,nodes};if(!more)break;
+   cut=cut||timeout;if(best)return {best,cut,nodes,budget};if(timeout)return {best:null,cut:true,nodes};
    }
  }
  return {best:null,cut,nodes};
@@ -108,28 +137,270 @@ function emptyHistory(){return {last:0,counts:{1:0,2:0,4:0}}}
 let itemHistory=emptyHistory();try{let h=JSON.parse(localStorage.getItem(itemKey));if(h&&h.counts){for(let t of [1,2,4])itemHistory.counts[t]=Math.min(3,Math.max(0,Math.floor(Number(h.counts[t])||0)));itemHistory.last=[1,2,4].includes(h.last)?h.last:0}}catch(e){}
 function displayHistory(){let c=itemHistory.counts;$('itemStats').textContent=[1,2,4].map(t=>`${({1:'Gạch +1',2:'Bom',4:'Xóa khối'})[t]}: ${Math.min(c[t],2)}/2 (còn ${Math.max(0,2-c[t])} lượt miễn phí; mất phí đã dùng: ${Math.max(0,c[t]-2)})`).join(' · ');}
 function syncCountInputs(){for(const t of [1,2,4])$('count'+t).value=String(itemHistory.counts[t]);}
-function applyManualCounts(values){if(![1,2,4].every(t=>Number.isInteger(values[t])&&values[t]>=0&&values[t]<=3))return false;itemHistory={last:0,counts:{1:values[1],2:values[2],4:values[4]}};saveHistory();++solveSeq;$('enableRescue').hidden=true;$('rescueStatus').textContent='Vật phẩm đang tắt.';answers=[];$('results').replaceChildren();$('alt').hidden=true;$('status').textContent='Đã lưu bộ đếm. Hãy tìm lời giải lại hoặc dán ảnh mới.';return true;}
-for(const t of [1,2,4]){const label=document.createElement('label');label.textContent=({1:'Gạch +1',2:'Bom',4:'Xóa khối'})[t]+' ';const select=document.createElement('select');select.id='count'+t;for(let i=0;i<=99;i++){const o=document.createElement('option');o.value=String(i);o.textContent=String(i);select.append(o)}label.append(select);$('countInputs').append(label,document.createElement('br'));}
+function applyManualCounts(values){if(![1,2,4].every(t=>Number.isInteger(values[t])&&values[t]>=0&&values[t]<=3))return false;itemHistory={last:0,counts:{1:values[1],2:values[2],4:values[4]}};saveHistory();++solveSeq;$('enableRescue').hidden=true;$('rescueStatus').textContent='Chỉ xét các loại đã chọn khi không thể đặt hết khối.';answers=[];$('results').replaceChildren();$('alt').hidden=true;$('status').textContent='Đã lưu bộ đếm. Hãy tìm lời giải lại hoặc dán ảnh mới.';return true;}
+for(const t of [1,2,4]){const label=document.createElement('label');label.textContent=({1:'Gạch +1',2:'Bom',4:'Xóa khối'})[t]+' ';const select=document.createElement('select');select.id='count'+t;for(let i=0;i<=3;i++){const o=document.createElement('option');o.value=String(i);o.textContent=String(i);select.append(o)}label.append(select);$('countInputs').append(label,document.createElement('br'));}
 $('editCounts').addEventListener('toggle',()=>{if($('editCounts').open)syncCountInputs()});
 $('saveCounts').onclick=()=>{if(applyManualCounts(Object.fromEntries([1,2,4].map(t=>[t,Number($('count'+t).value)]))))$('editCounts').open=false;};
 $('cancelCounts').onclick=()=>{$('editCounts').open=false;syncCountInputs()};
 function saveHistory(){try{localStorage.setItem(itemKey,JSON.stringify(itemHistory))}catch(e){}displayHistory();syncCountInputs()}
 function recordItems(path){for(let s of path){let t=itemTypes[s.kind];if(t){itemHistory.counts[t]=Math.min(3,itemHistory.counts[t]+1);itemHistory.last=t;}}saveHistory()}
-$('newGame').onclick=()=>{if(!confirm('Bắt đầu ván mới và đặt lại toàn bộ bộ đếm vật phẩm?'))return;itemHistory=emptyHistory();gameMeta={id:Date.now().toString(36),turn:0,last:''};saveGame();currentRow=null;$('gameScore').value='';saveHistory();++solveSeq;$('enableRescue').hidden=true;$('rescueStatus').textContent='Vật phẩm đang tắt.';answers=[];$('results').replaceChildren();$('alt').hidden=true;$('status').textContent='Đã bắt đầu ván mới. Hãy dán ảnh bàn cờ mới.';};displayHistory();syncCountInputs();
-function survivalValue(m){let mobility=0,blocked=0;for(const group of catalog){let n=0;for(const p of group)if(!(m&p))n++;mobility+=Math.sqrt(n);if(!n)blocked++;}let x=spaceMetrics(m),risk=1+(6-config.remaining)/6;return evaluate(m)+mobility*3-blocked*35+risk*(Math.min(x.squares,6)*14-(x.squares===0?120:0)-(x.squares===1?35:0));}
-// Exact feasibility for a future triple; null means budget exhausted, not failure.
-function futureFit(m,group,deadline){let seen=new Set();function dfs(b,left){if(!left.length)return true;if(performance.now()>deadline)return null;let key=b+':'+left.join(',');if(seen.has(key))return false;for(let k of left)for(let p of group[k])if(!(b&p)){let v=dfs(clear(b|p)[0],left.filter(i=>i!==k));if(v!==false)return v;}seen.add(key);return false;}return dfs(m,[0,1,2]);}
-// V7.6: common scenarios, explicit full-triple feasibility, no revival.
+$('newGame').onclick=()=>{if(!confirm('Bắt đầu ván mới và đặt lại toàn bộ bộ đếm vật phẩm?'))return;itemHistory=emptyHistory();gameMeta={id:Date.now().toString(36),turn:0,last:''};saveGame();currentRow=null;$('gameScore').value='';saveHistory();++solveSeq;$('enableRescue').hidden=true;$('rescueStatus').textContent='Chỉ xét các loại đã chọn khi không thể đặt hết khối.';answers=[];$('results').replaceChildren();$('alt').hidden=true;$('status').textContent='Đã bắt đầu ván mới. Hãy dán ảnh bàn cờ mới.';};displayHistory();syncCountInputs();
+function quality(m,score){
+ const f=FULL^m,h=f&(f>>1n)&0x7f7f7f7f7f7f7f7fn,v=f&(f>>8n);
+ const box=h&(h>>8n),wide=box&(box>>1n)&0x3f3f3f3f3f3f3f3fn;
+ const sq=pop(wide&(wide>>8n)),rect=pop(wide)+pop(box&(box>>8n));
+ const gaps=pop(f&~neighbors(f)),empty=pop(f);
+ let safety=empty*3+1.6*(pop(h)+pop(v))+pop(box)+rect*1.6+Math.min(8,sq)*4-(sq?0:60)-gaps*9;
+ return safety*config.survival/6+score*config.combo/6*(config.phase.safe<40?.52:.48);
+}
+// V7.9: a 64-cell board is two signed 32-bit words in the hot loops.
+// The public API, image pipeline, stored positions and rescue paths still use BigInt.
+function unpackBoard(l,h){return BigInt(l>>>0)|(BigInt(h>>>0)<<32n)}
+function bits32(n){
+ n-=(n>>>1)&0x55555555;n=(n&0x33333333)+((n>>>2)&0x33333333);
+ return Math.imul((n+(n>>>4))&0x0f0f0f0f,0x01010101)>>>24;
+}
+const pieceCache=new WeakMap();
+function compilePiece(g){
+ let z=pieceCache.get(g);if(z)return z;
+ const shapeMask=g[0],offsets=[],l=new Int32Array(64),h=new Int32Array(64),byPos=[];
+ let valid=0n;
+ for(let i=0;i<64;i++)if(shapeMask&bit(i))offsets.push(i);
+ // The upper left of a bounding box need not itself be occupied.
+ let shift=0;
+ for(const p of g){
+   while(shift<64&&(shapeMask<<BigInt(shift))!==p)shift++;
+   if(shift===64)throw Error('Vị trí khối không hợp lệ');
+   valid|=bit(shift);l[shift]=Number(p&0xffffffffn);h[shift]=Number(p>>32n);byPos[shift]=p;
+ }
+ z={offsets,l,h,byPos,shapeMask,lo:Number(valid&0xffffffffn)|0,hi:Number(valid>>32n)|0};
+ pieceCache.set(g,z);return z;
+}
+// A set bit is an anchor where all cells of that shape are empty.
+function anchors(x,y,s,high){
+ let a=high?s.hi:s.lo;
+ for(let j=0;a&&j<s.offsets.length;j++){
+   const d=s.offsets[j];
+   const blocked=high?(d>=32?0:y>>>d):d===0?x:d>=32?y>>>(d-32):(x>>>d)|(y<<(32-d));
+   a&=~blocked;
+ }
+ return a;
+}
+function rowMask32(x){
+ const t=x&(x>>>1),u=t&(t>>>2);
+ return (u&(u>>>4)&0x01010101)*255;
+}
+function colMask32(x,y){
+ const a=x&y,b=a&(a>>>8);
+ return ((b&(b>>>16))&255)*0x01010101;
+}
+function openValue(x,y){
+ const a=~x,b=~y,r=a&(a>>>1)&0x7f7f7f7f,s=b&(b>>>1)&0x7f7f7f7f;
+ const v=a&((a>>>8)|(b<<24)),w=b&(b>>>8);
+ const box=r&((r>>>8)|(s<<24)),boxB=s&(s>>>8);
+ const wide=box&(box>>>1)&0x3f3f3f3f,wideB=boxB&(boxB>>>1)&0x3f3f3f3f;
+ const sq=bits32(wide&((wide>>>8)|(wideB<<24)))+bits32(wideB&(wideB>>>8));
+ const rect=bits32(wide)+bits32(wideB)+bits32(box&((box>>>8)|(boxB<<24)))+bits32(boxB&(boxB>>>8));
+ const isolated=bits32(a&~(((a>>>1)&0x7f7f7f7f)|((a<<1)&0xfefefefe)|(a<<8)|(a>>>8)|(b<<24)))+
+  bits32(b&~(((b>>>1)&0x7f7f7f7f)|((b<<1)&0xfefefefe)|(b<<8)|(b>>>8)|(a>>>24)));
+ return (bits32(a)+bits32(b))*3+1.6*(bits32(r)+bits32(s)+bits32(v)+bits32(w))+
+  bits32(box)+bits32(boxB)+rect*1.6+Math.min(sq,8)*4-(sq?0:60)-9*isolated;
+}
+// Only identical boards with identical unused pieces and identical streak are merged.
+// All placements are still considered. Path objects are built only for finalists.
+function searchBatch(initial,ps,active,strategy){
+ const shapes=ps.map(p=>p.length?compilePiece(p):null),seen=[],finals=new Map();
+ const full=active.reduce((a,k)=>a|(1<<k),0),entryX=Number(initial&0xffffffffn)|0,entryY=Number(initial>>32n)|0;
+ let depth=-1;
+ function visit(x,y,left,d,code,reward,streak){
+   const key=unpackBoard(x,y);
+   if(d>depth){finals.clear();depth=d}
+   if(d===depth){
+     const old=finals.get(key);
+     if(!old||old.score<reward)finals.set(key,{m:key,code,score:reward,x,y});
+   }
+   if(!left)return;
+   const id=left*4+streak,cache=seen[id]||(seen[id]=new Map());
+   const prev=cache.get(key);if(prev!==undefined&&prev>=reward)return;
+   cache.set(key,reward);
+   for(let k=0;k<3;k++)if(left&(1<<k)){
+     const s=shapes[k];
+     if(k>0&&(left&1)&&shapes[0].shapeMask===s.shapeMask||k===2&&(left&2)&&shapes[1].shapeMask===s.shapeMask)continue;
+     for(let base=0;base<64;base+=32){
+       let legal=anchors(x,y,s,base);
+       while(legal){
+         const i=base+31-Math.clz32(legal&-legal);legal&=legal-1;
+         const a=x|s.l[i],b=y|s.h[i],r=rowMask32(a),t=rowMask32(b),c=colMask32(a,b);
+         const n=(bits32(r)+bits32(t)+2*bits32(c))>>>3;
+         visit(a&~(r|c),b&~(t|c),left^(1<<k),d+1,(code<<8)|(k<<6)|i,reward+comboReward(n,streak),nextStreak(n,streak));
+       }
+     }
+   }
+ }
+ visit(entryX,entryY,full,0,0,0,0);
+ const list=Array.from(finals.values());
+ for(const a of list){
+   a.open=openValue(a.x,a.y);
+   a.val=a.open*config.survival/6+a.score*config.combo/6;
+ }
+ const cap=strategy==='deep'?56:strategy==='smart'?20:10;
+ list.sort((a,b)=>b.val-a.val);
+ const best=list.slice(0,cap);
+ // Always admit the strongest defensive boards even when clear rewards are high.
+ if(list.length>cap&&strategy!=='fast'){
+   const defense=list.sort((a,b)=>b.open-a.open).slice(0,cap>>1);
+   for(const a of defense)if(!best.includes(a))best.push(a);
+ }
+ for(const a of best){
+   let before=initial;a.path=[];
+   for(let d=depth-1;d>=0;d--){
+     const token=(a.code>>>(8*d))&255,k=token>>6,p=shapes[k].byPos[token&63];
+     const [next,n,mask]=clear(before|p);
+     a.path.push({k,p,before,next,mask,n});before=next;
+   }
+ }
+ return {best,depth};
+}
+// Exact feasibility of three unseen pieces. Test the last shape without placing it.
+function fitsTray(x,y,tray,left=7){
+ for(let k=0;k<3;k++)if(left&(1<<k)){
+   const s=tray[k],rem=left^(1<<k);
+   if(k>0&&(left&1)&&tray[0]===s||k===2&&(left&2)&&tray[1]===s)continue;
+   for(let base=0;base<64;base+=32){
+     let legal=anchors(x,y,s,base);
+     if(!rem&&legal)return true;
+     while(legal){
+       const i=base+31-Math.clz32(legal&-legal);legal&=legal-1;
+       const a=x|s.l[i],b=y|s.h[i],c=colMask32(a,b);
+       if(fitsTray(a&~(rowMask32(a)|c),b&~(rowMask32(b)|c),tray,rem))return true;
+     }
+   }
+ }
+ return false;
+}
+// Use the same sampled trays for every candidate. Stop only between full comparisons.
 function riskRank(best,initial,strategy){
- const deep=strategy==='deep', end=performance.now()+(deep?4200:1500);
- const pool=best.slice(0,6), groups=scenarios(8,initial).slice(0,8).map(x=>x[0]);
- const stats=pool.map(a=>({a,ok:0}));let tested=0;
- for(const group of groups){let row=[];for(const t of stats){let v=futureFit(t.a.m,group,end);if(v===null)break;row.push(v);}if(row.length!==stats.length)break;row.forEach((v,i)=>stats[i].ok+=+v);tested++;}
- return [...stats.map(t=>({...t.a,val:t.a.val+(tested?850*t.ok/tested:0)})).sort((a,b)=>b.val-a.val),...best.slice(pool.length)];
+ const deep=strategy==='deep',deadline=performance.now()+(deep?1300:600);
+ const sets=scenarios(deep?208:strategy==='smart'?40:20,initial);
+ const probes=[[square,catalog[7],catalog[8]],[square,square,catalog[9]],
+ [square,catalog[10],catalog[11]],[square,square,catalog[3]]];
+ const tests=probes.concat(sets.map(s=>s[0])).map(t=>t.map(compilePiece).sort((p,q)=>q.offsets.length-p.offsets.length));
+ let tested=0;
+ for(const a of best)a.ok=0;
+ for(const t of tests){
+   if(tested>=12&&performance.now()>deadline)break;
+   for(const a of best)a.ok+=+fitsTray(a.x,a.y,t);
+   tested++;
+ }
+ const high=Math.max(...best.map(a=>a.ok));
+ for(const a of best){
+   const x=fragmentMetrics(a.m),g=smartGap(a.m),f=spaceMetrics(a.m);
+   const loss=(high-a.ok)/tested,underPressure=high/tested<.8||strategy==='survival';
+   const safety=a.open*1.0+clearPotential(a.x,a.y)*1.1 - edgeCount(a.x,a.y)*3.1+x.reserve*8-g.penalty*.22-(f.free-f.largest)*1.1;
+   a.val=(safety-(underPressure?950:760)*loss)*config.survival/6+
+      a.score*(underPressure?.40:.60)*config.combo/6;
+   a.tested=tested;
+ }
+ best.sort((a,b)=>b.val-a.val);
+ if(config.depth>1&&strategy!=='survival'){
+   const top=best.slice(0,deep?6:3);
+   let done=0;
+   for(const rounds of sets.slice(0,deep?8:3)){
+     if(performance.now()>deadline)break;
+     const row=top.map(a=>project(a.x,a.y,rounds));
+     top.forEach((a,i)=>a.future=(a.future||0)+row[i]);done++;
+   }
+   if(done)for(const a of top)a.val+=.23*a.future/done;
+   top.sort((a,b)=>b.val-a.val);
+   best.splice(0,top.length,...top);
+ }
+ return best;
+}
+// Bounded beam only for sampled later trays, never the three visible pieces.
+function project(x,y,rounds){
+ let total=0,discount=1;
+ for(const group of rounds){
+   const tray=group.map(compilePiece);
+   let beam=[{x,y,left:7,gain:0,streak:0}];
+   for(let step=0;step<3;step++){
+     const next=[];
+     for(const u of beam)for(let k=0;k<3;k++)if(u.left&(1<<k)){
+       const s=tray[k],left=u.left^(1<<k);
+       for(let base=0;base<64;base+=32){
+         let legal=anchors(u.x,u.y,s,base);
+         while(legal){
+           const i=base+31-Math.clz32(legal&-legal);legal&=legal-1;
+           const a=u.x|s.l[i],b=u.y|s.h[i],r=rowMask32(a),t=rowMask32(b),c=colMask32(a,b);
+           const n=(bits32(r)+bits32(t)+2*bits32(c))>>>3;
+           const l=a&~(r|c),h=b&~(t|c),gain=u.gain+comboReward(n,u.streak);
+           const merit=openValue(l,h)*config.survival/6+gain*.55*config.combo/6;
+           if(next.length>=4&&next[3].merit>=merit)continue;
+           const same=next.findIndex(v=>v.x===l&&v.y===h&&v.left===left);
+           if(same>=0){if(next[same].merit>=merit)continue;next.splice(same,1)}
+           next.push({x:l,y:h,left,gain,merit,streak:nextStreak(n,u.streak)});
+           next.sort((a,b)=>b.merit-a.merit);if(next.length>4)next.pop();
+         }
+       }
+     }
+     if(!next.length)return total-discount*(fitsTray(x,y,tray)?15:200);
+     beam=next;
+   }
+   const top=beam[0];x=top.x;y=top.y;
+   total+=discount*(top.gain*config.combo/6+.33*openValue(x,y)*config.survival/6);
+   discount*=.72;
+ }
+ return total;
+}
+// Count shapes with a legal clearing move, rather than simply counting near-full lines.
+const keysToClear=[...new Set(prior.concat([square]))].map(compilePiece);
+function clearPotential(x,y){
+ let options=0,doubles=0;
+ for(const s of keysToClear){
+   let max=0;
+   for(let base=0;base<64&&max<2;base+=32){
+     let legal=anchors(x,y,s,base);
+     while(legal){
+       const i=base+31-Math.clz32(legal&-legal);legal&=legal-1;
+       const a=x|s.l[i],b=y|s.h[i];
+       const n=(bits32(rowMask32(a))+bits32(rowMask32(b))+2*bits32(colMask32(a,b)))>>>3;
+       if(n>max)max=n;
+       if(max>=2)break;
+     }
+   }
+   if(max)options+=s.shapeMask===square[0]?6:1;
+   if(max>1)doubles++;
+ }
+ return options+doubles*.7;
+}
+function edgeCount(x,y){
+ return bits32((x^(x>>>1))&0x7f7f7f7f)+bits32((y^(y>>>1))&0x7f7f7f7f)+
+   bits32(x^((x>>>8)|(y<<24)))+bits32((y^(y>>>8))&0xffffff);
 }
 
-function solve(){$('enableRescue').hidden=true;$('rescueStatus').textContent='Chỉ dùng vật phẩm khi bế tắc.';let ps=P.map(placements),active=ps.map((p,i)=>p.length?i:-1).filter(i=>i>=0);const job=++solveSeq;$('results').replaceChildren();$('alt').hidden=true;if(!active.length){$('status').textContent='Hãy nhập ít nhất một khối.';return}$('status').textContent='Đang tính…';setTimeout(()=>{if(job!==solveSeq)return;config={survival:Math.max(1,Math.min(10,Number($('survivalWeight').value)||5)),combo:Math.max(0,Math.min(10,Number($('comboWeight').value)||0)),depth:Number($('lookDepth').value)||1};evalCache.clear();fragmentCache.clear();prepareGapWeights();let remainingItems=[1,2,4].reduce((n,t)=>n+Math.max(0,2-itemHistory.counts[t]),0);config.remaining=remainingItems;config.gameScore=scoreValue();config.phase=phaseProfile(config.gameScore);$('phaseStatus').textContent='Chiến thuật: '+config.phase.name+(config.gameScore===null?' (chưa rõ điểm, dùng cân bằng)':' · '+config.gameScore.toLocaleString('vi-VN')+' điểm')+' · trọng số mục tiêu '+[config.phase.point,config.phase.combo,config.phase.safe].join('/')+' (điểm/combo/sinh tồn)';config.remaining=6; /* Ordinary ranking does not use the item count. */ let started=performance.now();let initial=B.reduce((m,v,i)=>v?m|bit(i):m,0n),depth=-1,seen=new Map(),finals=new Map(),strategy=$('strategy').value;function visit(m,left,path,score,combo){let key=m.toString()+':'+left.join(',')+':'+combo;if(seen.has(key)&&seen.get(key)>=score)return;seen.set(key,score);if(path.length>depth){depth=path.length;finals.clear()}if(path.length===depth){let old=finals.get(m);if(!old||old.score<score)finals.set(m,{m,path,score})}for(let k of left)for(let p of ps[k])if(!(m&p)){let [next,n,mask]=clear(m|p);visit(next,left.filter(i=>i!==k),[...path,{k,before:m,p,mask,next}],score+comboReward(n,combo),nextStreak(n,combo))}}visit(initial,active,[],0,0);let candidates=Array.from(finals.values());// V7.6: do not discard non-square candidates before predictive ranking.
-let best=candidates.map(a=>({...a,val:balancedValue(a.m,a.score,strategy==='fast')})).sort((a,b)=>b.val-a.val);best=best.slice(0,strategy==='deep'?32:12);if(strategy!=='fast'&&depth===active.length){best=riskRank(best,initial,strategy);}let rescued=null;const extra=remainingItems===0;const allowed=[1,2,4].reduce((a,t)=>a|(itemHistory.counts[t]<(extra?3:2)?t:0),0);if(depth<active.length&&allowed){rescued=rescue(initial,active,ps,allowed,strategy==='deep'?7000:3500,itemHistory,extra);if(rescued.best){answers=[rescued.best];choice=0;show(0);let path=rescued.best.path,removed=path.filter(s=>s.kind==='remove').length,placed=path.filter(s=>!s.kind).length;$('rescueStatus').textContent=extra?'Đề xuất vật phẩm MẤT PHÍ — chỉ mua nếu bạn đồng ý.':'Đề xuất vật phẩm MIỄN PHÍ.';$('status').textContent=`Cứu bàn cờ: đặt ${placed}/${active.length} khối, loại bỏ ${removed} khối, dùng ${path.filter(s=>s.kind).length} vật phẩm.${rescued.cut?' Hết thời gian tối ưu; phương án hợp lệ.':''}`;$('solution').scrollIntoView({block:'start',behavior:'smooth'});return;}}$('rescueStatus').textContent=depth===active.length?'Không cần vật phẩm.':!allowed?'Đã hết 9 lượt vật phẩm.':rescued?.cut?'Hết thời gian tìm kiếm vật phẩm.':'Không tìm được phương án với lượt '+(extra?'mất phí':'miễn phí')+' còn lại.';answers=best;choice=0;show(0);$('status').textContent=`Đặt được ${depth}/${active.length} khối. (${((performance.now()-started)/1000).toFixed(2)} giây)`;$('solution').scrollIntoView({block:'start',behavior:'smooth'})},30)}$('enableRescue').onclick=()=>solve();function show(i){if(!answers.length)return;let a=answers[i%answers.length];if(currentRow&&$('learnOn').checked){currentRow.proposed=a.path.map(t=>({kind:t.kind||'place',k:t.k,i:t.i,mask:String(t.p??0n)}));persistRow(currentRow)}let usage={...itemHistory.counts};$('results').replaceChildren(...a.path.map((s,j)=>{let d=document.createElement('div');d.className='step';let pos=s.i===undefined?'':`hàng ${(s.i>>3)+1}, cột ${s.i%8+1}`;let label=s.kind==='aid'?'Gạch +1 tại '+pos:s.kind==='bomb'?'Bom tại '+pos:s.kind==='remove'?'Xóa toàn bộ khối '+(s.k+1):`Đặt khối ${s.k+1} · xóa ${clear(s.before|s.p)[1]} hàng/cột`;if(s.kind){let t=itemTypes[s.kind];label+= ++usage[t]>2?' · MẤT PHÍ (chỉ mua nếu đồng ý)':' · MIỄN PHÍ';}d.append(`Bước ${j+1}: ${label}`, grid(arr(s.before|s.p),8,false,arr(s.p).flatMap((v,i)=>v?[i]:[]),arr(s.mask).flatMap((v,i)=>v?[i]:[])));if(img&&rects[0]){let c=document.createElement('canvas');c.width=320;c.height=320;let g=c.getContext('2d');let [x,y,w,h]=rects[0];g.drawImage(img,x,y,w,h,0,0,320,320);for(let i=0;i<64;i++){let xx=i%8*40,yy=Math.floor(i/8)*40;g.fillStyle=s.p&bit(i)?'#f5b942':s.before&bit(i)?'#56a8ef':'#102f35';g.globalAlpha=.85;g.fillRect(xx+1,yy+1,38,38);if(s.mask&bit(i)){g.globalAlpha=1;g.strokeStyle='#ff7272';g.lineWidth=3;g.strokeRect(xx+2,yy+2,36,36)}}g.globalAlpha=1;let details=document.createElement('details');let summary=document.createElement('summary');summary.textContent='Xem vị trí trên ảnh bàn cờ';details.append(summary,c);d.append(details)}return d}));if(a.path.some(s=>s.kind)){let b=document.createElement('button');b.textContent='Xác nhận đã dùng vật phẩm theo lời giải';b.disabled=!!a.confirmed;b.onclick=()=>{if(a.confirmed)return;a.confirmed=true;recordItems(a.path);$('enableRescue').hidden=true;answers=[a];$('alt').hidden=true;b.disabled=true;b.textContent='Đã lưu số lần sử dụng vật phẩm'};$('results').prepend(b)}$('alt').hidden=answers.length<2}function receiveShortcut(){const raw=location.hash.slice(1);if(!raw.startsWith('img='))return;try{const data=decodeURIComponent(raw.slice(4)).replace(/\s/g,'');if(!data||data.length>2000000||!/^[A-Za-z0-9+/]+={0,2}$/.test(data))throw Error('Dữ liệu ảnh không hợp lệ hoặc quá lớn');const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));if(bytes[0]!==255||bytes[1]!==216||bytes[bytes.length-2]!==255||bytes[bytes.length-1]!==217)throw Error('JPEG thiếu dữ liệu hoặc sai định dạng. Hãy chạy lại Phím tắt.');importImage(new Blob([bytes],{type:'image/jpeg'}),true);}catch(e){++importSeq;++solveSeq;importError(e.message);}}
+function resetPlan(){++solveSeq;answers=[];$('results').replaceChildren();$('alt').hidden=true;$('status').textContent='Hãy tìm lời giải lại.';}
+function solve(){answers=[];$('enableRescue').hidden=true;$('rescueStatus').textContent='Chỉ dùng vật phẩm khi bế tắc.';let ps=P.map(placements),active=ps.map((p,i)=>p.length?i:-1).filter(i=>i>=0);const job=++solveSeq;$('results').replaceChildren();$('alt').hidden=true;if(!active.length){$('status').textContent='Hãy nhập ít nhất một khối.';return}$('status').textContent='Đang tính…';setTimeout(()=>{if(job!==solveSeq)return;config={survival:Math.max(1,Math.min(10,Number($('survivalWeight').value)||5)),combo:Math.max(0,Math.min(10,Number($('comboWeight').value)||0)),depth:Number($('lookDepth').value)||1};fragmentCache.clear();prepareGapWeights();let remainingItems=[1,2,4].reduce((n,t)=>n+Math.max(0,2-itemHistory.counts[t]),0);config.gameScore=scoreValue();config.phase=phaseProfile(config.gameScore);$('phaseStatus').textContent='Chiến thuật: '+config.phase.name+(config.gameScore===null?' (chưa rõ điểm, dùng cân bằng)':' · '+config.gameScore.toLocaleString('vi-VN')+' điểm');
+let started=performance.now();
+const initial=B.reduce((m,v,i)=>v?m|bit(i):m,0n),strategy=$('strategy').value;
+let {best,depth}=searchBatch(initial,ps,active,strategy);
+if(strategy!=='fast'&&depth===active.length){best=riskRank(best,initial,strategy);}let rescued=null;const extra=remainingItems===0;const allowed=[1,2,4].reduce((a,t)=>a|($(({1:'aid',2:'bomb',4:'remove'})[t]).checked&&itemHistory.counts[t]<(extra?3:2)?t:0),0);if(depth<active.length&&allowed){rescued=rescue(initial,active,ps,allowed,strategy==='deep'?7000:3500,itemHistory,extra);if(rescued.best){answers=[rescued.best];choice=0;show(0);let path=rescued.best.path,removed=path.filter(s=>s.kind==='remove').length,placed=path.filter(s=>!s.kind).length;$('rescueStatus').textContent=extra?'Đề xuất vật phẩm MẤT PHÍ — chỉ mua nếu bạn đồng ý.':'Đề xuất vật phẩm MIỄN PHÍ.';$('status').textContent=`Cứu bàn cờ: đặt ${placed}/${active.length} khối, loại bỏ ${removed} khối, dùng ${path.filter(s=>s.kind).length} vật phẩm.${rescued.cut?' Hết thời gian tối ưu; phương án hợp lệ.':''}`;$('solution').scrollIntoView({block:'start',behavior:'instant'});return;}}$('rescueStatus').textContent=depth===active.length?'Không cần vật phẩm.':!allowed?[1,2,4].every(t=>itemHistory.counts[t]>=3)?'Đã hết 9 lượt vật phẩm.':'Hãy chọn loại vật phẩm còn lượt phù hợp.':rescued?.cut?'Hết thời gian tìm kiếm vật phẩm.':'Không tìm được phương án với lượt '+(extra?'mất phí':'miễn phí')+' còn lại.';answers=best;choice=0;show(0);$('status').textContent=`Đặt được ${depth}/${active.length} khối. (${((performance.now()-started)/1000).toFixed(2)} giây)`;$('solution').scrollIntoView({block:'start',behavior:'instant'})},30)}$('enableRescue').onclick=()=>solve();// Small previews use the exact same states as the full-size instructions.
+function previewPlan(a){
+ if(a.path.length!==3||a.path.some(s=>s.kind))return;
+ const strip=document.createElement('div');strip.className='overview';
+ const caption=document.createElement('strong');
+ const events=a.path.filter(s=>s.n>0).length,linesTotal=a.path.reduce((t,s)=>t+s.n,0);
+ caption.textContent='Khối '+a.path.map(s=>s.k+1).join(' → ')+(events?'  ·  Xóa '+linesTotal+' dòng trong '+events+' bước':'  ·  Giữ chỗ cho lượt sau');
+ strip.append(caption);
+ for(const step of a.path){
+   const panel=document.createElement('div'),label=document.createElement('div');
+   label.textContent='Khối '+(step.k+1)+(step.n?' · xóa '+step.n:'');
+   panel.append(label,grid(arr(step.before|step.p),8,false,arr(step.p).flatMap((v,i)=>v?[i]:[]),arr(step.mask).flatMap((v,i)=>v?[i]:[])));
+   strip.append(panel);
+ }
+ const note=document.createElement('small');
+ note.textContent='Vàng là khối cần đặt. Viền đỏ là dòng sẽ xóa.'+(a.tested?' Lượt sau đặt đủ 3 khối trong '+a.ok+'/'+a.tested+' bộ thử.':'');
+ strip.append(note);$('results').prepend(strip);
+}
+function show(i){if(!answers.length)return;let a=answers[i%answers.length];if(currentRow&&currentRow.board===B.join('')&&currentRow.shapes.every((k,i)=>k===shapeKey(P[i]))&&$('learnOn').checked){currentRow.proposed=a.path.map(t=>({kind:t.kind||'place',k:t.k,i:t.i,mask:String(t.p??0n)}));persistRow(currentRow)}let usage={...itemHistory.counts};$('results').replaceChildren(...a.path.map((s,j)=>{let d=document.createElement('div');d.className='step';let pos=s.i===undefined?'':`hàng ${(s.i>>3)+1}, cột ${s.i%8+1}`;let label=s.kind==='aid'?'Gạch +1 tại '+pos:s.kind==='bomb'?'Bom tại '+pos:s.kind==='remove'?'Xóa toàn bộ khối '+(s.k+1):`Đặt khối ${s.k+1} · xóa ${clear(s.before|s.p)[1]} hàng/cột`;if(s.kind){let t=itemTypes[s.kind];label+= ++usage[t]>2?' · MẤT PHÍ (chỉ mua nếu đồng ý)':' · MIỄN PHÍ';}d.append(`Bước ${j+1}: ${label}`, grid(arr(s.before|s.p),8,false,arr(s.p).flatMap((v,i)=>v?[i]:[]),arr(s.mask).flatMap((v,i)=>v?[i]:[])));if(img&&rects[0]){let c=document.createElement('canvas');c.width=320;c.height=320;let g=c.getContext('2d');let [x,y,w,h]=rects[0];g.drawImage(img,x,y,w,h,0,0,320,320);for(let i=0;i<64;i++){let xx=i%8*40,yy=Math.floor(i/8)*40;g.fillStyle=s.p&bit(i)?'#f5b942':s.before&bit(i)?'#56a8ef':'#102f35';g.globalAlpha=.85;g.fillRect(xx+1,yy+1,38,38);if(s.mask&bit(i)){g.globalAlpha=1;g.strokeStyle='#ff7272';g.lineWidth=3;g.strokeRect(xx+2,yy+2,36,36)}}g.globalAlpha=1;let details=document.createElement('details');let summary=document.createElement('summary');summary.textContent='Xem vị trí trên ảnh bàn cờ';details.append(summary,c);d.append(details)}return d}));previewPlan(a);if(a.path.some(s=>s.kind)){let b=document.createElement('button');b.textContent='Xác nhận đã dùng vật phẩm theo lời giải';b.disabled=!!a.confirmed;b.onclick=()=>{if(a.confirmed)return;a.confirmed=true;recordItems(a.path);$('enableRescue').hidden=true;answers=[a];$('alt').hidden=true;b.disabled=true;b.textContent='Đã lưu số lần sử dụng vật phẩm'};$('results').prepend(b)}$('alt').hidden=answers.length<2}function receiveShortcut(){const raw=location.hash.slice(1);if(!raw.startsWith('img='))return;try{const data=decodeURIComponent(raw.slice(4)).replace(/\s/g,'');if(!data||data.length>2000000||!/^[A-Za-z0-9+/]+={0,2}$/.test(data))throw Error('Dữ liệu ảnh không hợp lệ hoặc quá lớn');const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));if(bytes[0]!==255||bytes[1]!==216||bytes[bytes.length-2]!==255||bytes[bytes.length-1]!==217)throw Error('JPEG thiếu dữ liệu hoặc sai định dạng. Hãy chạy lại Phím tắt.');importImage(new Blob([bytes],{type:'image/jpeg'}),true);}catch(e){++importSeq;++solveSeq;importError(e.message);}}
 // Persist preferences independently of game counters and learning data.
 const preferenceKey='blockblast.preferences.v1';
 try{if(!localStorage.getItem('bb-balanced-v71')){let p=JSON.parse(localStorage.getItem(preferenceKey)||'{}');p.survivalWeight='6';p.comboWeight='6';localStorage.setItem(preferenceKey,JSON.stringify(p));localStorage.setItem('bb-balanced-v71','1')}}catch(e){}
@@ -139,7 +410,7 @@ function readPreferences(){try{return JSON.parse(localStorage.getItem(preference
 function restorePreferences(){const data=readPreferences();for(const id of preferenceIds){const el=$(id),v=data[id];if(validPreference(id,v)){if(el.type==='checkbox')el.checked=v;else el.value=v;}}$('prefStatus').textContent='Chế độ hiện tại: '+$('strategy').selectedOptions[0].textContent;}
 function savePreferences(){const data={};for(const id of preferenceIds){const el=$(id),v=el.type==='checkbox'?el.checked:el.value;if(validPreference(id,v))data[id]=v;}try{localStorage.setItem(preferenceKey,JSON.stringify(data));$('prefStatus').textContent='Đã lưu thiết lập: '+$('strategy').selectedOptions[0].textContent;}catch(e){$('prefStatus').textContent='Không lưu được thiết lập. Mặc định khi mở lại: Chuyên sâu.';}}
 restorePreferences();
-for(const id of preferenceIds){$(id).addEventListener('change',()=>{savePreferences();if(id==='strategy')solve()});$(id).addEventListener('input',savePreferences);}
+for(const id of preferenceIds){$(id).addEventListener('change',()=>{savePreferences();if(['strategy','aid','bomb','remove'].includes(id))solve()});$(id).addEventListener('input',savePreferences);}
 window.addEventListener('pageshow',()=>restorePreferences());
 window.addEventListener('storage',e=>{if(e.key===preferenceKey)restorePreferences()});
 window.addEventListener('hashchange',receiveShortcut);receiveShortcut();if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
